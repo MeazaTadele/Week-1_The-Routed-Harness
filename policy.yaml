@@ -1,0 +1,26 @@
+# Copperline routing policy. Plain-language explanation of every rule: POLICY.md.
+# Rules here talk about TIERS, never about model names.
+# Which real model sits in each tier, and its prices: models.yaml.
+
+version: "0.1"
+
+# The tiers, from lowest to highest. "Higher" means stronger and more expensive.
+tiers:
+  - cheap
+  - middle
+  - strong
+
+# Floors: minimum tiers for sensitive work.
+# A floor is applied AFTER the engine has made its suggestion, so the engine
+# (and anything written in the task) can raise the tier but never go below a floor.
+floors:
+  - name: sensitive-paths
+    # A folder with one of these names, anywhere in a file's path.
+    folders:
+      - payments
+      - auth
+    min_tier: strong
+    # Starts as soon as Pi reads OR edits a file in one of these folders,
+    # and lasts until the end of the task.
+    starts_when: read_or_edit
+    lasts: rest_of_task

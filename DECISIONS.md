@@ -6,6 +6,19 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Proposed · Details Claude chose while building step 2a (for Meaza to confirm or change)
+
+- **How a path counts as "under payments/":** a folder named exactly `payments` or `auth` anywhere in the file's path (`services/payments/refund.py` counts; `src/payments_utils.py`, `mypayments/` and a file named `payments.md` do not; Windows `\` paths count). Why proposed: SWE-rebench repositories and Copperline's code may keep these folders below the top level. Alternative: only a top-level `payments/` folder (stricter match, fewer floors).
+- **File names and places:** the rules are in `policy.yaml` and the model list in `models.yaml`, both at the repository root next to `POLICY.md`; the code is `src/policy.ts`. Alternative: a `policy/` folder.
+- **One combined floor** named `sensitive-paths` covering both folders, rather than one floor per folder. The trace will say `floor:sensitive-paths`, not which of the two folders started it.
+- Status: proposed, waiting for Meaza.
+
+### 2026-12-08 · Challenge · A "break it on purpose" test left the breaks in place
+
+- What happened: to show the tests catch mistakes, Claude broke `policy.yaml` (floor lowered to `middle`) and `src/policy.ts` (comparison flipped). The tests caught both (4 and 5 failures). The restore step used `git checkout`, which cannot restore files that were never committed, so both breaks stayed in the files.
+- How it was handled: noticed from the command output, restored both by hand, checked the two lines, and re-ran the tests (12 pass). From now on, a file is only broken on purpose after it is committed.
+- Status: fixed.
+
 ### 2026-12-08 · Decision · Sensitive-path floor: starts on read or edit, lasts the rest of the task; three tiers
 
 - What Meaza decided:

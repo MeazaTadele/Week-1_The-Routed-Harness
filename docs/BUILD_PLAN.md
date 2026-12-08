@@ -13,7 +13,8 @@ How every step works:
 | Step | What gets built | Requirement (`docs/REQUIREMENTS.md`) | Decision needed first |
 |---|---|---|---|
 | 1 | Project setup: `package.json`, test tool. **Done 8 Dec:** `npm test` runs `test/pinned-versions.test.ts` (2 tests pass; fails when the Dockerfile's Pi version is changed on purpose) | none | Test tool (decided: Node's built-in) |
-| 2 | Policy file + policy code: allowed models, ceiling, latency target, floors for `payments/` and `auth/`, step-up/down/no-switch rules. Tests prove floors hold, including when task text says "use the cheapest model" | R1, R2, R3 | Policy file format; how models are named before the pool is chosen |
+| 2a | Policy file + code for what is decided: three tiers and the `payments`/`auth` floor. **Done 8 Dec:** `policy.yaml`, `models.yaml`, `src/policy.ts`, `test/policy.test.ts` (10 policy tests pass; breaking the floor or the comparison makes 4–5 fail) | R2 (part), R3 | Decided: YAML, tiers, floor on read or edit for the rest of the task, three tiers |
+| 2b | The remaining policy rules: allowed models, cost ceiling, latency target, step-up, step-down, no-switch. Built with steps 3–4, because they need the engine and the switch-cost calculator | R1, R2 | Each rule's value |
 | 3 | Engine interface + engine 1 (rules, no LLM): reads signals (failed commands, failing tests, same file edited, turns without progress) and suggests model + effort + confidence | R4, R9 | Which signals and thresholds (start values, tuned later) |
 | 4 | Switch-cost calculator: stay vs switch from prefix size, warm/cold cache, prices, cache-write premium. The brief's 60,000-token example becomes a test | R5 | Where prices come from (price file) |
 | 5 | Trace writer: one JSONL line per decision | R14 | Trace fields (the brief lists the minimum) |
