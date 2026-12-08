@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 import type { EngineSuggestion } from "./engine.ts";
 import type { SwitchEstimate } from "./switch-cost.ts";
+import type { ModelList, ModelProfile } from "./models.ts";
 
 export type Floor = {
   name: string;
@@ -25,6 +26,12 @@ export type Policy = {
     step_down_pays_back_within_calls: number;
   };
   floors: Floor[];
+  allowed_models: {
+    exclude_providers: string[]; // never use models from these providers
+    open_source_only: boolean; // only models whose weights are openly published
+    max_input_price: number | null; // $ per 1M input tokens; null = no limit
+    max_output_price: number | null; // $ per 1M output tokens; null = no limit
+  };
 };
 
 // What the policy decided, and which rule made it decide that (for the trace).
@@ -63,6 +70,15 @@ export function checkPolicy(policy: Policy): void {
   }
   if (!Number.isInteger(sw.step_down_pays_back_within_calls) || sw.step_down_pays_back_within_calls < 0) {
     throw new Error("policy: 'switching.step_down_pays_back_within_calls' must be a whole number of 0 or more");
+  }
+  const am = policy.allowed_models;
+  if (!am || !Array.isArray(am.exclude_providers) || typeof am.open_source_only !== "boolean") {
+    throw new Error("policy: 'allowed_models' needs exclude_providers (a list) and open_source_only (true or false)");
+  }
+  for (const key of ["max_input_price", "max_output_price"] as const) {
+    if (am[key] !== null && (typeof am[key] !== "number" || am[key] < 0)) {
+      throw new Error(`policy: 'allowed_models.${key}' must be a price of 0 or more, or null for no limit`);
+    }
   }
   for (const floor of policy.floors ?? []) {
     if (!policy.tiers.includes(floor.min_tier)) {
@@ -103,6 +119,15 @@ export function applyFloors(
   let decision: PolicyDecision = { tier: suggestedTier, rule: "engine-suggestion" };
   tierRank(policy, suggestedTier); // stops on an unknown tier
 
+  const am = policy.allowed_models;
+  if (!am || !Array.isArray(am.exclude_providers) || typeof am.open_source_only !== "boolean") {
+    throw new Error("policy: 'allowed_models' needs exclude_providers (a list) and open_source_only (true or false)");
+  }
+  for (const key of ["max_input_price", "max_output_price"] as const) {
+    if (am[key] !== null && (typeof am[key] !== "number" || am[key] < 0)) {
+      throw new Error(`policy: 'allowed_models.${key}' must be a price of 0 or more, or null for no limit`);
+    }
+  }
   for (const floor of policy.floors ?? []) {
     const started = touchedPaths.some((p) => pathIsUnder(p, floor.folders));
     if (started && tierRank(policy, decision.tier) < tierRank(policy, floor.min_tier)) {
@@ -173,4 +198,29 @@ export function decide(policy: Policy, input: DecideInput): FinalDecision {
     estimate = input.estimateFor(tier);
   }
   return { tier, rule, estimate };
+}
+
+// Allowed models: why a model is NOT allowed by the policy, or null if it is.
+export function whyNotAllowed(policy: Policy, m: ModelProfile): string | null {
+  const am = policy.allowed_models;
+  if (am.exclude_providers.includes(m.provider)) return `provider '${m.provider}' is excluded`;
+  if (am.open_source_only && !m.open_source) return "only open-source models are allowed";
+  if (am.max_input_price !== null && m.prices.input > am.max_input_price) {
+    return `input price ${m.prices.input} is above the limit of ${am.max_input_price}`;
+  }
+  if (am.max_output_price !== null && m.prices.output > am.max_output_price) {
+    return `output price ${m.prices.output} is above the limit of ${am.max_output_price}`;
+  }
+  return null;
+}
+
+// Every model placed in a tier must be allowed. Checked at start-up, so a
+// disallowed model is refused before any task runs, never used silently.
+export function checkModelsAllowed(policy: Policy, list: ModelList): void {
+  for (const tier of policy.tiers) {
+    const name = list.tiers[tier];
+    if (!name) continue;
+    const reason = whyNotAllowed(policy, list.models[name]);
+    if (reason) throw new Error(`policy: tier '${tier}' uses '${name}', which is not allowed: ${reason}`);
+  }
 }

@@ -1,14 +1,24 @@
-# Which real model sits in each tier of policy.yaml, and what it costs.
-# The pool is NOT chosen yet (no API credits; free-tier models to be chosen by Meaza).
+# The curated list of models the router may use, each with a profile of
+# capability and cost, and which model sits in each tier of policy.yaml.
+# The list is NOT chosen yet (no API credits; free-tier models to be chosen by Meaza).
 # When it is chosen, only this file changes, not the rules in policy.yaml.
+# policy.yaml's "allowed_models" rule is checked against every model placed in a tier.
 #
-# Each tier, once chosen, looks like this (prices in US dollars per 1 million tokens):
-#   provider: <provider id in Pi>
-#   model: <model id in Pi>
-#   prices: { input: 0, cache_read: 0, cache_write: 0, output: 0 }
-#   cache_lifetime_seconds: 0
+# Each model in the list looks like this (prices in US dollars per 1 million tokens):
+#   <short name>:
+#     provider: <provider id in Pi>
+#     model: <model id in Pi>
+#     open_source: true            # are the weights openly published?
+#     reasoning_levels: [low, medium, high]   # Pi's names: off, minimal, low, medium, high, xhigh, max
+#     context_window: 131072       # tokens
+#     prices: { input: 0, cache_read: 0, cache_write: 0, output: 0 }
+#     cache_lifetime_seconds: 300
+#     capability: { score: 0, source: "<public coding leaderboard, with date>" }
+#     good_for: "<plain words, from the provider's own documentation>"
+
+models: {}       # none chosen yet
 
 tiers:
-  cheap: null    # not chosen yet
+  cheap: null    # not chosen yet: the short name of a model in the list above
   middle: null   # not chosen yet
   strong: null   # not chosen yet

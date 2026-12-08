@@ -2,7 +2,7 @@
 # Rules here talk about TIERS, never about model names.
 # Which real model sits in each tier, and its prices: models.yaml.
 
-version: "0.2"
+version: "0.3"
 
 # The tiers, from lowest to highest. "Higher" means stronger and more expensive.
 tiers:
@@ -24,6 +24,15 @@ switching:
   # pays back the extra cost of switching within this many later calls.
   # (Right after a compaction the cache is cold, so a step down pays at once.)
   step_down_pays_back_within_calls: 3
+
+# Allowed models: which models may be placed in a tier (models.yaml).
+# Checked when the router starts: a model that breaks this rule is refused.
+# NOT DECIDED YET: the values below mean "no restriction" until Meaza chooses.
+allowed_models:
+  exclude_providers: []      # e.g. [some-provider]
+  open_source_only: false    # true = only models with openly published weights
+  max_input_price: null      # $ per 1M input tokens; null = no limit
+  max_output_price: null     # $ per 1M output tokens; null = no limit
 
 # Floors: minimum tiers for sensitive work.
 # A floor is applied AFTER the engine has made its suggestion, so the engine
