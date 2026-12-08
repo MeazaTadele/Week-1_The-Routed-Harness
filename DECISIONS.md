@@ -6,6 +6,17 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Open · Policy redesign: research done, decision paused by Meaza
+
+- **Research (8 Dec):**
+  - AWS study (arXiv 2608.24358, read through its HTML; some later sections only through a summary): on SWE-bench Verified with mini-swe-agent, handing a cheap model's full conversation to the strong model ("Raw escalation", what our ladder does today) solved 69.2% at $1.61, against 79.2% at $0.72 for the strong model alone (Claude pair; averages over matched subsets, one run per task). Restarting fresh on the strong model solved 79.2% at $0.90. Strong first, then handing down, solved 65.6% at $0.51 (strong alone 75.8% at $0.85, cheap alone 54.6% at $0.41 on that subset).
+  - Ramp Labs (April 2026): an agent shown a budget counter never mentioned it in over 14,000 messages; agents asked to approve their own extra spend said yes 79-97% of the time. A spending limit must be enforced outside the agent.
+  - TestEvo-Bench (arXiv 2607.02469, numbers only through a summary): success fell sharply under tight per-task dollar limits for some agents. BAGEN (arXiv 2606.00198): models underestimate how much budget they will still need.
+  - Pi documentation: returning the failed step on a retry keeps the cache; Pi retries 3 times by itself.
+- **Options laid out (not chosen):** P1 start cheap and climb (today) / start strong and hand down once / engine 2 picks the start; P2 cost limit: none / soft limit in code / hard stop / hard stop that hands in the work; P3 latency target: record only / set one; P4 allowed models: decide with the model pool; P5 retry: same step / switch on overload; P6 cost check on a step up. Claude also proposed a whole design: the lead conversation on the strong model at configuration A's effort, helpers (level 2 sub-tasks) starting cheap and restarted fresh one tier up when stuck, and model changes only when the cache is empty anyway (G1-G4).
+- **Comparison (Claude's view, not measured):** the new design is better supported by the research and covers the required second level; it is not built, has more moving parts, and its savings depend on how much work the lead hands to helpers. Suggested option: keep v0.4 and the new design as two policy versions and compare them on tuning tasks (never held-out ones), if time and money allow.
+- **Status:** open. Meaza paused this on 8 Dec to build the interim world first.
+
 ### 2026-12-08 · Decision · What engine 2 is, when it decides, and how it resists text tricks (decided, not built)
 
 - **Why it must exist:** the rubric's "Policy and engines" row (15%) asks for "two engines behind one interface, swappable with no policy change". The brief also names the failure "a sentence in a ticket can push a decision engine toward a cheaper model".
