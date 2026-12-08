@@ -26,11 +26,6 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 - Workaround: `networkingMode=consomme` in `.wslconfig`; Ubuntu has internet again. Docker Desktop was reinstalled and works.
 - Status: workaround in place; permanent fix (in-place Windows repair) deferred until after Week 1. Recorded in `KNOWN_GAPS.md` and `observations/`.
 
-### 2026-12-07 · Decision · Develop on the Windows laptop through WSL 2 Ubuntu
-
-- Why: 16 GB RAM and 56 GB free disk, above Harbor's recommended minimum and the brief's ~30 GB.
-- Status: done.
-
 ### 2026-12-07 · Challenge · No API credits yet
 
 - What: the program has not provided API keys or credits yet; own budget is $0 for now.

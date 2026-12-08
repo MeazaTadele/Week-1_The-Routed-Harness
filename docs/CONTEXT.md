@@ -45,7 +45,7 @@ Planning docs (claude.ai): TRP2 Playbook https://claude.ai/artifact/CALrJwPy3rgj
 
 ## 6. Environment and setup state (as of 8 Dec, morning)
 
-- Windows laptop, 16 GB RAM, ~56 GB free; everything runs in WSL 2 Ubuntu.
+- Everything runs in WSL 2 Ubuntu.
 - WSL networking uses `networkingMode=consomme` because the Windows Host Network Service will not start (see `observations/2026-12-07-wsl-networking.md`). Do not change `.wslconfig` without reason.
 - Docker Desktop was reinstalled after an interrupted update and works; WSL integration for Ubuntu is on. Do not update Docker, WSL, Pi, Harbor or Node this week.
 - git 2.43, Python 3.12.3; Node.js (via nvm), uv and Harbor were installed on 8 Dec. TODO: record exact Node and Harbor versions (`node --version`, `harbor --version`). Newest Harbor on PyPI on 8 Dec was 0.28.0.
