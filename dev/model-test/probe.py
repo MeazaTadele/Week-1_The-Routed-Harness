@@ -1,6 +1,6 @@
 import json, sys, time, urllib.request
 BASES = {"gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
-         "groq": "https://api.groq.com/openai/v1", "openrouter": "https://openrouter.ai/api/v1"}
+         "groq": "https://api.groq.com/openai/v1", "openrouter": "https://openrouter.ai/api/v1", "opencode": "https://opencode.ai/inference/openai/v1"}
 TOOLS = [{"type": "function", "function": {"name": "bash", "description": "Run a shell command",
           "parameters": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]}}}]
 def probe(provider, model):

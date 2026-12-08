@@ -86,3 +86,9 @@ Limits per model on Meaza's free project (requests per minute / tokens per minut
 | Gemini 4 Neon, Genie 4 | 0 | 0 | 0 |
 
 Gemini 3.5 Flash was not visible in the screenshot. The 429 after about 5 quick calls fits a limit of 5 requests per minute, but its daily limit was not seen.
+
+## Addendum: OpenCode Zen free models (Meaza's key, 8 Dec)
+
+- The key lists 111 models (`https://opencode.ai/zen/v1/models`, same list at `https://opencode.ai/inference/openai/v1/models`), 12 of them free: big-pickle, deepseek-v4.1-flash-free, mimo-v2.6-flash-free, iceman-free, flint-40b-free, nemotron-3.5-super-vl-free, nemotron-3.5-lightning-free, hy4-flash-free, seaglass-alpha-free, subq-savant-1.4-free, muse-ember-1.1-free, jev-1.13-free. All but jev list tool support. Every model in the list says `"effort_updates": false`.
+- **Every free model refused the first API request**: HTTP 429 `FreeUsageLimitError`, "Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going" (tested: deepseek-v4.1-flash-free, big-pickle, nemotron-3.5-super-vl-free, mimo-v2.6-flash-free, muse-ember-1.1-free). So OpenCode's free models work only inside OpenCode's own app, not from Pi.
+- `FreeUsageLimitError` is on Pi 1.8.0's list of errors it never retries (see the Gemini addendum above).
