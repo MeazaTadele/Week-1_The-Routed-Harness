@@ -6,6 +6,28 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · Engine 1 starts on cheap; which clues decide and which are only recorded
+
+- Evidence used: research on 8 Dec (given in chat; sources: arXiv 2611.08285, 2607.00053, 2610.15993, 2607.19338; LiteLLM/NVIDIA Switchyard blog 6 Nov 2026; GMI Cloud blog 16 Sep 2026; pleaseai/shunt PR 546). Main points: no study gives tested thresholds for this setup; cheap models solved most SWE tasks at a small fraction of the cost; run signals added little beyond issue difficulty in the largest study; practice steps up fast and down slowly.
+- What Meaza decided:
+  1. Every task **starts on the cheap tier**.
+  2. Clues, and what each is used for:
+
+| Clue | Use | Why |
+|---|---|---|
+| Same error repeated | Decide (step up) | Strongest research-backed signal |
+| Tests still failing after 1–2 fix attempts | Decide (step up) | In the brief and in practice guides |
+| Same file or code region edited 3+ times | Decide (step up) | In the brief; repetitive loops go with failure |
+| Conversation length (prefix size), time since last call, prices | Decide (switch cost) | Required for the stay vs switch estimate |
+| Files touched under payments/ or auth/ | Decide (floors) | Required minimum tiers |
+| Compaction just happened | Decide (cheap moment to switch) | The cache resets anyway |
+| Turn count, tokens and cost so far | Record; use against the cost ceiling | Budget rule |
+| What the agent is doing (reading, editing, testing) | Record only | Could train an engine later |
+
+  Also include the brief's suggested clues (failed command, turns without progress); their role (decide or record) is still to confirm.
+- Still open: exact limits (how many repeats of the same error; 1 or 2 fix attempts), whether one clue or two trigger a step up, the step-down rule.
+- Status: decided (start tier and clue table).
+
 ### 2026-12-08 · Proposed · How the switch-cost calculator models a call (step 4, for Meaza to confirm or change)
 
 - The brief fixes the inputs (prefix size, warm/cold, prices, write premium). Claude chose these details:
