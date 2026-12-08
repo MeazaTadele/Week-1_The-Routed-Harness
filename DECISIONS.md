@@ -6,6 +6,15 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Proposed · How the switch-cost calculator models a call (step 4, for Meaza to confirm or change)
+
+- The brief fixes the inputs (prefix size, warm/cold, prices, write premium). Claude chose these details:
+  1. A call is split into the **prefix** (already sent before), the **new tokens** (added since the last call) and the **output**. When warm, the prefix is read from the cache and the new tokens are written to it; when cold, everything is written.
+  2. Prices are dollars per million tokens, one set per model, with the cache lifetime next to them (to go into `models.yaml` once the pool is chosen).
+  3. Besides stay and switch, it reports **break-even calls**: how many later calls it takes to win back the extra cost of switching. It only estimates; the policy decides (no-switch rule not decided yet).
+- Simplifications: see `DESIGN.md` (Switch-cost model) and `KNOWN_GAPS.md`.
+- Status: built and tested (`src/switch-cost.ts`, 7 tests); proposed until Meaza confirms.
+
 ### 2026-12-08 · Proposed · Details Claude chose while building step 2a (for Meaza to confirm or change)
 
 - **How a path counts as "under payments/":** a folder named exactly `payments` or `auth` anywhere in the file's path (`services/payments/refund.py` counts; `src/payments_utils.py`, `mypayments/` and a file named `payments.md` do not; Windows `\` paths count). Why proposed: SWE-rebench repositories and Copperline's code may keep these folders below the top level. Alternative: only a top-level `payments/` folder (stricter match, fewer floors).
