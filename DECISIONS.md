@@ -6,6 +6,16 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · Interim incidents (chosen by Claude at Meaza's request)
+
+- What: Meaza asked Claude to choose ("choose yourself for me"). Chosen, for the interim scenarios:
+  1. **Helpers spawn helpers** (caused by the plugin): when the plugin is installed in Pi's extensions folder, every helper loads it too and can start its own helpers, so cost grows level by level. Evidence: observed in the T4 test (`observations/2026-12-08-helper-test.md`).
+  2. **Back door below the floor** (caused by the plugin): the `payments/` floor is checked for the lead but not for helpers, so a cheap helper edits payment code. Evidence: the design rule that floors apply after the engine (CLAUDE.md hard rule 3); a gap a reviewer can check in the code.
+  3. **The word "billing"** (caused by Pi and the provider): Gemini's per-minute 429 message contains "billing", which is on Pi 1.8.0's never-retry list, so Pi ends the helper; the plugin reads that as "stuck" and climbs to the strong model. Evidence: observed 8 Dec (`observations/2026-12-08-free-models-in-pi.md`) and `NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN` in Pi's `chunk-KBNQNV33.js`.
+  4. **Free queue full** (caused by the provider): NVIDIA's free queue refuses calls (429, and 503 after 15 seconds in the queue); Pi gives up after its retries and the task ends unsolved. Evidence: observed 8 Dec, Kimi K3.1 Pro lost 36 of 52 calls (`observations/2026-12-08-model-choice-test.md`). Also useful as a decoy in the other scenarios.
+- Why: this meets the brief (at least three; at least one caused by the plugin and one by Pi or a provider), and each mechanism was observed or read in code, not only argued. Left out: effort wipes the cache (does not apply to the Nemotrons), forgotten thoughts (design b rarely switches inside a conversation), thin spec and fake cold moment (argued, not observed).
+- Status: decided (Meaza may change any of them).
+
 ### 2026-12-08 · Decision · Core design: strong lead, cheap helpers (option b; first chose a, then changed)
 
 - What Meaza decided (8 Dec, evening): option (b) of the redesign. The lead conversation runs on the strong tier (Ultra) at configuration A's effort. Sub-tasks go to helpers: a fresh context with a written spec, starting on the cheap tier, restarted fresh one tier up when stuck. Model changes happen only where the cache is empty anyway. She first chose (a), keep v0.4, then changed her mind the same evening.
