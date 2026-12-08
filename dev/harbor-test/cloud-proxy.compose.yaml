@@ -1,0 +1,20 @@
+# Docker Compose overlay for Harbor runs in the Claude cloud session only (not needed on Meaza's laptop).
+# The session's network proxy listens on 127.0.0.1, so the task container shares this machine's network,
+# sends HTTPS through the proxy and trusts the proxy's certificate. The proxy adds the API key itself,
+# so NVIDIA_API_KEY holds a placeholder; no real key is ever inside the container.
+services:
+  main:
+    network_mode: host
+    volumes:
+      - /root/.ccr/ca-bundle.crt:/ccr-ca.crt:ro
+    environment:
+      HTTPS_PROXY: ${HTTPS_PROXY}
+      https_proxy: ${HTTPS_PROXY}
+      NO_PROXY: localhost,127.0.0.1
+      NODE_USE_ENV_PROXY: "1"
+      NODE_EXTRA_CA_CERTS: /ccr-ca.crt
+      CURL_CA_BUNDLE: /ccr-ca.crt
+      SSL_CERT_FILE: /ccr-ca.crt
+      REQUESTS_CA_BUNDLE: /ccr-ca.crt
+      PIP_CERT: /ccr-ca.crt
+      NVIDIA_API_KEY: proxy-injected
