@@ -111,6 +111,7 @@ Key saved for `integrate.api.nvidia.com` and added by the session proxy, as with
 |---|---|---|---|---|---|
 | nemotron-3-ultra-550b-a55b | 0 | 8,768 | 8,768 | 8,768 | yes |
 | nemotron-3.5-super-vl-120b-a12b | 0 | 8,672 | 8,672 | 8,672 | yes |
+| nemotron-3.5-lightning-30b-a3b (run later the same evening) | 0 | 8,448 | 8,448 | 8,448 | yes |
 | minimax-m3.1-flash | 128 | 8,529 | 128 | 4,352 | no (and only half came back) |
 | kimi-k3.1-pro | 0 | 8,446 | 503 overloaded | 503 overloaded | not known |
 
