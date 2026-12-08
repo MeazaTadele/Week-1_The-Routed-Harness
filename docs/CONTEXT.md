@@ -2,6 +2,8 @@
 
 Read this together with `CLAUDE.md` (rules) and `docs/brief/` (the original brief, interim and final rubrics, the TRP2 curriculum, and the Lumen challenge rubric). This file is a summary; where it and the brief disagree, the brief wins.
 
+Also: `docs/REQUIREMENTS.md` (every requirement with its status, the optional choices, and possible extras), `docs/RESEARCH.md` (facts checked in the Pi and Harbor packages, with sources), and `docs/brief/references-with-links.md` (the brief's and curriculum's reference lists with their links).
+
 ## 1. The challenge in plain English
 
 Copperline (fictional payments company, 220 engineers) runs the Pi coding agent on one expensive frontier model for everything. Their agent bill doubled. The VP wants a router that picks a cheaper model when work is easy and a stronger one when it is hard, that engineers can read and switch off, that explains itself, and that proves on real tasks what it saves and what it costs in failed tasks. If routing does not pay, they want that honest answer.
