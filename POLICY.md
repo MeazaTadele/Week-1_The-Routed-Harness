@@ -1,6 +1,6 @@
 # Routing policy
 
-Policy version: 0.2 (8 Dec 2026). Only the rules in "Rules in force" are used by the code. Rules marked **proposed** were chosen by Claude while building and are waiting for Meaza to confirm or change them. The rules not decided yet are listed near the end.
+Policy version: 0.3 (8 Dec 2026). Only the rules in "Rules in force" are used by the code. Rules marked **proposed** were chosen by Claude while building and are waiting for Meaza to confirm or change them. The rules not decided yet are listed near the end.
 
 This file explains, in plain words, the rules the router follows. It is written for anyone at Copperline, not only engineers. The rules themselves live in [`policy.yaml`](policy.yaml), and every rule below has matching code in [`src/policy.ts`](src/policy.ts) and a test in [`test/policy.test.ts`](test/policy.test.ts) or [`test/decide.test.ts`](test/decide.test.ts).
 
@@ -22,6 +22,7 @@ This file explains, in plain words, the rules the router follows. It is written 
 | When that minimum starts | As soon as Pi **reads or edits** any file inside a folder named `payments` or `auth` | So that planning a payments change, not only typing it, is done by the strongest model | `pathIsUnder`, called in `applyFloors` | "a payments file was READ…", "folder names match whole folders only…" |
 | How long it lasts | Until the end of the task | Switching back and forth throws away the prompt cache each time, and a simple rule is easier to trust and check | `applyFloors` uses every file touched so far in the task, a list that only grows | "the floor lasts…" |
 | The engine can raise, never lower | If the engine suggests a higher tier than the minimum, the higher tier is kept | The minimum is a floor, not a fixed choice | `applyFloors` only ever raises the tier | "the engine may go ABOVE a floor", "task text cannot push below a floor" |
+| Allowed models | A model may be placed in a tier only if its provider is not excluded, it is open source when only open-source models are allowed, and its input and output prices are within the limits. **Values not decided yet: today nothing is excluded and there is no price limit** | A company may exclude providers, use only open-source models, or cap prices; that is policy, not engine (instructor's guidance, 8 Dec) | `policy.yaml` → `allowed_models`; `whyNotAllowed`, `checkModelsAllowed` (run when the router starts) | `test/models.test.ts`: "allowed models: today's policy … restricts nothing", "an excluded provider, a closed model or a high price is refused" |
 | A broken policy is not used | If `policy.yaml` names an unknown tier, lists fewer than two tiers, or uses a setting the code does not support, the router stops with a clear message | A wrong rule used silently is worse than no router | `checkPolicy` | "a broken policy is refused, not used" |
 
 ## What the engine looks at (engine 1, the rules engine)
@@ -40,10 +41,10 @@ Recorded but not used to decide: failed commands, calls without an edit (the bri
 
 | Rule | Status |
 |---|---|
-| Allowed models | Not decided: the model pool is not chosen yet (`models.yaml` is empty, so no step down can be priced yet; the router stays put and says "no prices") |
+| Which models are allowed (the values of `allowed_models`) and which model sits in each tier | Not decided: the model list is not chosen yet (`models.yaml` is empty, so no step down can be priced yet; the router stays put and says "no prices") |
+| Raise effort before switching model | **Decided by Meaza (8 Dec): raise the current model's effort first; switch model only when it is at its top allowed effort.** Not built yet: the effort steps, step-down order and how an effort change is priced are still to decide |
 | Cost ceiling per task, and what happens when it is reached | Not decided |
 | Latency target | Not decided |
-| Effort (thinking level) per tier | Not decided; engine 1 suggests no effort |
 
 ## How to turn routing off
 
@@ -55,4 +56,5 @@ Not built yet (build step 7): one command that switches routing off and returns 
 |---|---|---|---|
 | 0.0 | 2026-12-08 | Draft headings only | n/a |
 | 0.1 | 2026-12-08 | Three tiers; minimum tier `strong` for `payments` and `auth`, starting on read or edit and lasting the rest of the task | First rules; no runs yet. Decided by Meaza (`DECISIONS.md`), tested in `test/policy.test.ts` |
+| 0.3 | 2026-12-08 | Allowed-models rule (excluded providers, open source only, price limits), with no values chosen yet | Instructor's guidance (8 Dec); no runs yet. Tested in `test/models.test.ts` |
 | 0.2 | 2026-12-08 | Start on `cheap`; step up accepted; step down only if it pays back within 3 calls; at most one tier per move (floors may jump further); floors applied last | No runs yet: based on research of 8 Dec (see `DECISIONS.md`). Tested in `test/decide.test.ts` |

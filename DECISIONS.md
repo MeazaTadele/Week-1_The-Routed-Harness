@@ -6,6 +6,26 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · Raise effort first, then switch model (A1)
+
+- Options: (A1) when a clue fires, raise the current model's effort first, and switch model only when it is at its top allowed effort; (A2) switch model only, with a fixed effort per tier; (A3) the kind of clue decides between effort and model.
+- What Meaza decided: **A1** (her reply was "a. ai please"; Claude read "ai" as "A1" and said so).
+- Evidence: "What Effort Level Should I Choose?" (arXiv 2610.34491, Oct 2026): no fixed effort level is best; "laddering" (start at the lowest effort, retry at the highest after a failed check) matched or beat always-highest effort on every model and benchmark, usually for less (median saving 15.5% on SWE-Bench Pro); choosing effort from the task text before starting did not work. Not compared there: raising effort vs switching to a stronger model. Caution: Anthropic documents that changing effort mid-conversation invalidates the cached messages; OpenAI advises a "configuration update" item instead of changing the request's effort. Whether Pi keeps the cache on an effort change is unknown and must be tested.
+- Status: decided; not built. Still open: which effort steps (one level at a time, or lowest then highest), the step-down order, how an effort change is priced.
+
+### 2026-12-08 · Decision · Model profiles and a curated, policy-checked model list (B)
+
+- What Meaza decided: **yes**: each model in `models.yaml` gets a profile (provider, open source or not, reasoning levels, context window, prices, a capability score from a public coding leaderboard); `policy.yaml` gets an allowed-models rule; tiers stay and are filled from the list.
+- Proposed details (Claude, for Meaza to confirm): a tier names a model from the list by a short name; every capability score must say where it comes from; the allowed-models rule has four parts (excluded providers, open source only, a maximum input price, a maximum output price) and is checked when the router starts, so a disallowed model is refused before any task runs; until Meaza chooses values, nothing is restricted.
+- Status: built and tested (`src/models.ts`, `src/policy.ts`, `test/models.test.ts`; 54 tests pass on the host and in the container). Values not decided; no models chosen.
+
+### 2026-12-08 · Decision (tentative) · Engine 2: a semantic router (C1)
+
+- Options: (C1) semantic router: embed the task, compare with tagged example tasks by cosine similarity, one rule per category; (C2) an LLM classifier prompt; (C3) a separate planning step on a stronger model; (C4) not now.
+- What Meaza decided: **C1**, in her words "c1 i think".
+- Evidence and limits: a survey reports about 90% routing accuracy with no LLM call but weaker results on generative tasks; no evidence found for coding agents. Example tasks may come only from tasks that are not held out.
+- Status: tentative; not built. Open: which embedding model and where it runs, the categories and their rules, what text is embedded.
+
 ### 2026-12-08 · Decision · How the plugin hooks into Pi: a virtual model
 
 - Options: (A) `pi.setModel()` before each call; (B) a Pi 1.8.0 **virtual model** (`pi.registerVirtualModel`), selected with `--model`, whose `route()` picks the real model **and thinking level** for every request.
