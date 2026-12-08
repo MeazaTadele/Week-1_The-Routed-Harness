@@ -6,6 +6,23 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · What engine 2 is, when it decides, and how it resists text tricks (decided, not built)
+
+- **Why it must exist:** the rubric's "Policy and engines" row (15%) asks for "two engines behind one interface, swappable with no policy change". The brief also names the failure "a sentence in a ticket can push a decision engine toward a cheaper model".
+- **Research (8 Dec; vendor results marked; some numbers from summaries):**
+  - Text-only routing for coding has weak evidence: effort cannot be predicted from the task text (arXiv 2610.34491); SWE-Router (2607.00053) found watching the first turns beat text-only routing on SWE-bench Verified, though not on every task set.
+  - TwinRouterBench (2605.18859, vendor-linked, 100 SWE-bench Verified tasks): a semantic nearest-example router solved 75 at $55.61 vs always-Opus 74 at $54.73 (no saving); a trained router (embedding plus conversation metadata) solved 75 at $25.66 (53% cheaper) but needs labelled data; prompted Opus picked "hard" for only 7 of 147 truly hard steps. Scrouting (2608.04804): no learned router beat always picking the strongest model on solve rate.
+  - LangChain A/B (vendor, 973 threads): an AI classifier read the first message once and picked a tier for the thread: merged PRs 29.2% vs 27.3% (p = 0.49), median cost 64% lower. A router-vs-always-cheapest arm was stopped within a day for poor quality. Pi's Jev plugins also choose once per session.
+  - Text tricks: Jev moved to an attacker's label on 73.5% of tickets after one sentence (independent evaluation cited by Pulumi; sample size not stated). "Rerouting LLM Routers" (2501.01818): optimised short text pushed four router types to the strong model 73-100% of the time; perplexity filters did not reliably stop adaptive text. Jev's Pi router lets its guard checks only raise the tier.
+  - Late escalation recovers little: a cheap-model transcript handed to Opus recovered 47% of the quality gap at $1.61 per task vs $0.72 starting on Opus (AWS study arXiv 2608.24358 on 500 SWE-bench Verified tasks, as cited by the Pulumi post; the study itself not read).
+- **Meaza agreed with Claude's recommendations:**
+  - **E1 (b), an AI classifier:** a cheap model reads the task text once and answers in a fixed format: a starting step and a probability. This **replaces the tentative C1 choice** (semantic router with a local embedding model), because the evidence for a semantic router on SWE-bench showed no saving and it needs tagged examples we do not have. The probability is not calibrated (Jev's own calibration study reports overconfidence when a label encodes your own policy).
+  - **E2 (a), once at the start:** engine 2 picks the starting step. Two settings behind the same interface: engine 2 alone (after the start it suggests "stay") and combined (engine 2 picks the start, engine 1 adjusts during the run). The runs show which is "Best".
+  - **E3 (b), protection:** floors, plus engine 2 can only choose a start at or above the policy's starting step. With the start at `cheap:low`, text can only push a task to a more expensive step, never cheaper. This must be revisited if the policy's start changes.
+- **Still open:** which model runs the classifier (with the model pool), its prompt and criteria, and the per-task cost of the extra call.
+- **Effect on predictions:** adds the incident type the brief names (task text moves the engine); with E3 (b) its effect is extra cost, not a cheaper or less safe model.
+- Status: decided, **not built**.
+
 ### 2026-12-08 · Decision · How engine 1 (rules) should decide (decided, not built)
 
 - **Research (8 Dec; 2026 preprints unless stated; some numbers from summaries of later sections):**
@@ -59,7 +76,7 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 - **Effort steps:** options (a) one level at a time (low → medium → high), (b) lowest, then straight to highest (low → high). Meaza asked for Claude's view; Claude recommended (b) (it is what the research tested; fewer effort changes means fewer possible cache misses; a stuck task reaches a stronger model sooner; downside: skips medium). **Meaza agreed: (b).** Built so the policy lists each tier's steps (`effort_steps`), so changing to (a) is a one-line edit.
 - **Coming down:** options (a) lower the effort first, then step down a model (the mirror of going up), (b) model first. **Meaza chose (a).**
 - **Pricing an effort change:** options: test first, or assume now that it always loses the cache. **Meaza chose: test first.** Done (see `observations/2026-12-08-switch-test.md`): Pi sends the conversation unchanged on an effort change; whether a real provider keeps its cache is still unknown.
-- **Embedding model for the semantic router (C1):** options (a) a small model inside the container, (b) a hosted embedding API, (c) word overlap (not semantic). Meaza asked for Claude's view; Claude recommended (a) (no key or cost; task text stays in the container; repeatable once pinned; downside: probably lower quality than hosted). **Meaza agreed: (a).** Not built; not yet verified that it runs in the container.
+- **Embedding model for the semantic router (C1)** (replaced on 8 Dec: engine 2 is now an AI classifier, see above): options (a) a small model inside the container, (b) a hosted embedding API, (c) word overlap (not semantic). Meaza asked for Claude's view; Claude recommended (a) (no key or cost; task text stays in the container; repeatable once pinned; downside: probably lower quality than hosted). **Meaza agreed: (a).** Not built; not yet verified that it runs in the container.
 - Status: decided.
 
 ### 2026-12-08 · Proposed · Details Claude chose while building the effort ladder (for Meaza to confirm or change)
