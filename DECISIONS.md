@@ -6,6 +6,12 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Challenge · A version was written into the README as if it were chosen
+
+- What happened: while recording research, Claude wrote Harbor 0.28.0 into the README's "Pinned platform" table, which reads as a decision Meaza had not made.
+- How it was handled: Meaza restated the rule (no decision is made for her; every decision and gap is recorded in the repo as it happens). The row now says "not chosen yet". The rule is in `CLAUDE.md` ("How to work with Meaza").
+- Status: fixed.
+
 ### 2026-12-08 · Open decision · How the plugin hooks into Pi: `pi.setModel()` or a virtual model
 
 - What: Pi 1.8.0 offers two ways to route. (a) An ordinary extension that watches events and calls `pi.setModel()` / `pi.setThinkingLevel()` between calls. (b) A **virtual model** (`docs/virtual-models.md`): the plugin registers a model such as `copperline/auto`, and Pi asks it to pick the real model and thinking level for each request. Pi's own `jev-router.ts` example uses (b). Source: `docs/RESEARCH.md` P3, P5, P6.
