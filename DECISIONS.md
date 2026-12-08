@@ -6,6 +6,28 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · How the plugin hooks into Pi: a virtual model
+
+- Options: (A) `pi.setModel()` before each call; (B) a Pi 1.8.0 **virtual model** (`pi.registerVirtualModel`), selected with `--model`, whose `route()` picks the real model **and thinking level** for every request.
+- What Meaza decided: **B, virtual model.**
+- Why: the choice is made at each request, so "the change takes effect a call late" cannot happen by design (to be confirmed by a test). Checked in Pi's `docs/virtual-models.md`: `route()` receives the request reason (`user`, `continuation`, `retry`, `direct`), the previous model and level, the messages, and router state that survives compaction; it returns `{ model, thinkingLevel }`, and Pi clamps the level to what the model supports. Prior art: Pi's `jev-router.ts` example; `@underactive/pi-topping-routesense`.
+- Status: decided. Not built yet (waiting for the design revisions after the instructor's Q&A).
+
+### 2026-12-08 · Decision · Trace: two records per model call
+
+- Options: (A) one record before the call (the decision, the reasons, the stay/switch estimate) and one after it (the cached and uncached tokens the provider reported), linked by a call id; (B) one record after the call.
+- What Meaza decided: **A, two records.**
+- Why: it follows the hard rule "log the estimate before any switch" exactly, and a crash during a call loses nothing already decided.
+- Status: decided. Fields not decided yet.
+
+### 2026-12-08 · Input · Instructor Q&A guidance (relayed by Meaza)
+
+- Task difficulty changes during a session: decide when to switch models and when to only raise the current model's reasoning effort.
+- Start from research (an established field); learn each model's own specifications, including its reasoning levels and what each is good for; most everyday software tasks do not need the highest tier.
+- Build a curated list of models shaped by requirements (excluded providers, open-source only, cost limits are policy); for this challenge, curate from whatever can be accessed.
+- Give each model a profile of capability and cost; routing then becomes a classification problem (options named: an LLM classifier prompt, a separate classification step for things like planning, semantic routing with embeddings and cosine similarity to tagged categories, with a rule per category).
+- Status: input; the design revisions it leads to are open for Meaza (see chat of 8 Dec).
+
 ### 2026-12-08 · Proposed · Details Claude chose while building step 3 (clue collector, engine 1, policy decide) — for Meaza to confirm or change
 
 1. **At most one tier per switch** (`max_tiers_per_switch: 1`): cheap → middle → strong, never cheap → strong in one go. A floor may still jump straight to `strong`. Alternative: let the engine jump two tiers when several clues fire at once.
