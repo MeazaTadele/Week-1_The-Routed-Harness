@@ -6,8 +6,9 @@ import { loadPolicy, checkPolicy, applyFloors, pathIsUnder, type Policy } from "
 
 const policy = loadPolicy("policy.yaml");
 
-test("policy.yaml loads and has three tiers, lowest first", () => {
-  assert.equal(policy.version, "0.1");
+test("policy.yaml loads: three tiers, lowest first; tasks start on cheap", () => {
+  assert.equal(policy.version, "0.2");
+  assert.equal(policy.start_tier, "cheap");
   assert.deepEqual(policy.tiers, ["cheap", "middle", "strong"]);
 });
 

@@ -4,6 +4,8 @@
 
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
+import type { EngineSuggestion } from "./engine.ts";
+import type { SwitchEstimate } from "./switch-cost.ts";
 
 export type Floor = {
   name: string;
@@ -16,6 +18,12 @@ export type Floor = {
 export type Policy = {
   version: string;
   tiers: string[]; // lowest first
+  start_tier: string;
+  switching: {
+    max_tiers_per_switch: number;
+    step_up: "accept";
+    step_down_pays_back_within_calls: number;
+  };
   floors: Floor[];
 };
 
@@ -42,6 +50,19 @@ export function checkPolicy(policy: Policy): void {
   }
   if (new Set(policy.tiers).size !== policy.tiers.length) {
     throw new Error("policy: a tier is listed twice in 'tiers'");
+  }
+  if (!policy.tiers.includes(policy.start_tier)) {
+    throw new Error(`policy: 'start_tier' must be one of the tiers, not '${policy.start_tier}'`);
+  }
+  const sw = policy.switching;
+  if (!sw || !Number.isInteger(sw.max_tiers_per_switch) || sw.max_tiers_per_switch < 1) {
+    throw new Error("policy: 'switching.max_tiers_per_switch' must be a whole number of at least 1");
+  }
+  if (sw.step_up !== "accept") {
+    throw new Error("policy: 'switching.step_up' uses a setting the code does not support");
+  }
+  if (!Number.isInteger(sw.step_down_pays_back_within_calls) || sw.step_down_pays_back_within_calls < 0) {
+    throw new Error("policy: 'switching.step_down_pays_back_within_calls' must be a whole number of 0 or more");
   }
   for (const floor of policy.floors ?? []) {
     if (!policy.tiers.includes(floor.min_tier)) {
@@ -89,4 +110,67 @@ export function applyFloors(
     }
   }
   return decision;
+}
+
+// What the policy needs to decide one call.
+export type DecideInput = {
+  currentTier: string;
+  suggestion: EngineSuggestion; // the engine's advice
+  touchedPaths: string[]; // files read or edited so far in the task
+  // Switch-cost estimate for moving from the current tier to a target tier,
+  // or null when that tier has no prices yet.
+  estimateFor: (targetTier: string) => SwitchEstimate | null;
+};
+
+export type FinalDecision = {
+  tier: string;
+  rule: string; // which policy rule decided (for the trace and /route)
+  estimate: SwitchEstimate | null; // the stay/switch estimate, when the tier changes or a step down is checked
+};
+
+// The policy's decision for the next call. Order matters:
+// 1. limit the size of the move, 2. step-up / step-down rules, 3. floors LAST,
+// so nothing before them (engine or task text) can end below a floor.
+export function decide(policy: Policy, input: DecideInput): FinalDecision {
+  const { currentTier, suggestion } = input;
+  const current = tierRank(policy, currentTier);
+  let wanted = tierRank(policy, suggestion.tier);
+
+  const maxMove = policy.switching.max_tiers_per_switch;
+  if (wanted > current + maxMove) wanted = current + maxMove;
+  if (wanted < current - maxMove) wanted = current - maxMove;
+
+  let tier = currentTier;
+  let rule = "stay";
+  let estimate: SwitchEstimate | null = null;
+
+  if (wanted > current) {
+    tier = policy.tiers[wanted];
+    rule = "step-up";
+  } else if (wanted < current) {
+    const target = policy.tiers[wanted];
+    estimate = input.estimateFor(target);
+    const limit = policy.switching.step_down_pays_back_within_calls;
+    if (estimate === null) {
+      rule = "no-switch:no-prices";
+    } else if (estimate.breakEvenCalls !== null && estimate.breakEvenCalls <= limit) {
+      tier = target;
+      rule = "step-down";
+    } else {
+      rule = "no-switch:does-not-pay-back";
+    }
+  }
+
+  const floored = applyFloors(policy, tier, input.touchedPaths);
+  if (floored.rule !== "engine-suggestion") {
+    tier = floored.tier;
+    rule = floored.rule;
+  }
+
+  // Every switch is priced before it happens (brief): make sure an estimate
+  // exists for the tier actually chosen.
+  if (tier !== currentTier && (estimate === null || rule !== "step-down")) {
+    estimate = input.estimateFor(tier);
+  }
+  return { tier, rule, estimate };
 }

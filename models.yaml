@@ -1,11 +1,14 @@
 # Which real model sits in each tier of policy.yaml, and what it costs.
 # The pool is NOT chosen yet (no API credits; free-tier models to be chosen by Meaza).
 # When it is chosen, only this file changes, not the rules in policy.yaml.
+#
+# Each tier, once chosen, looks like this (prices in US dollars per 1 million tokens):
+#   provider: <provider id in Pi>
+#   model: <model id in Pi>
+#   prices: { input: 0, cache_read: 0, cache_write: 0, output: 0 }
+#   cache_lifetime_seconds: 0
 
 tiers:
-  cheap:
-    model: null   # not chosen yet
-  middle:
-    model: null   # not chosen yet
-  strong:
-    model: null   # not chosen yet
+  cheap: null    # not chosen yet
+  middle: null   # not chosen yet
+  strong: null   # not chosen yet

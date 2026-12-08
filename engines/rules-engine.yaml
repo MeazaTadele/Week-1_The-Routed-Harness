@@ -1,0 +1,14 @@
+# Engine 1: a rules engine (no LLM). Code: src/engines/rules-engine.ts.
+# These are the engine's own limits. They are STARTING values decided by
+# Meaza on 8 Dec 2026, to be tuned on non-held-out tasks only.
+# The engine only suggests; policy.yaml decides.
+
+step_up_when_any:            # one clue at its limit is enough
+  same_error_seen: 2         # the same error message twice
+  failed_fix_attempts: 2     # tests still failing after 2 fix attempts
+  edits_to_one_file: 3       # the same file edited 3 or more times
+
+step_down_when_all:
+  last_test_run_passed: true # a test run has passed
+  calm_calls: 3              # and the last 3 calls had no error
+  # (the policy then checks that the step down pays back; see policy.yaml)
