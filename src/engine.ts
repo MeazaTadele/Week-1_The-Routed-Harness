@@ -5,15 +5,18 @@
 
 import type { ClueSnapshot } from "./signals.ts";
 
+// One step of the ladder: a tier and an effort (Pi thinking level).
+export type Step = { tier: string; effort: string };
+
 export type EngineInput = {
-  tiers: string[]; // from policy.yaml, lowest first
-  currentTier: string;
+  ladder: Step[]; // from policy.yaml, lowest first (cheap:low, cheap:high, middle:low, ...)
+  current: Step; // the step the last call used
   clues: ClueSnapshot;
 };
 
 export type EngineSuggestion = {
   tier: string; // the tier the engine thinks the next call should use
-  effort: string | null; // reasoning effort; null = keep the model's default
+  effort: string | null; // reasoning effort; null = no opinion (keep it within the same tier)
   confidence: number; // 0 to 1
   reasons: string[]; // plain-language reasons, for the trace and /route
 };

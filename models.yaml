@@ -13,6 +13,7 @@
 #     context_window: 131072       # tokens
 #     prices: { input: 0, cache_read: 0, cache_write: 0, output: 0 }
 #     cache_lifetime_seconds: 300
+#     effort_change_keeps_cache: null   # true / false once tested with this provider; null = not tested
 #     capability: { score: 0, source: "<public coding leaderboard, with date>" }
 #     good_for: "<plain words, from the provider's own documentation>"
 

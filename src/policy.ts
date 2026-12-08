@@ -1,12 +1,12 @@
 // The policy: reads policy.yaml and applies its rules to an engine's suggestion.
-// The engine only suggests a tier. This file decides the final tier.
+// The engine only suggests. This file decides the final step (tier + effort).
 // It never reads the task text, so nothing written in a task can change a rule.
 
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
-import type { EngineSuggestion } from "./engine.ts";
+import type { EngineSuggestion, Step } from "./engine.ts";
 import type { SwitchEstimate } from "./switch-cost.ts";
-import type { ModelList, ModelProfile } from "./models.ts";
+import { PI_THINKING_LEVELS, type ModelList, type ModelProfile } from "./models.ts";
 
 export type Floor = {
   name: string;
@@ -20,8 +20,11 @@ export type Policy = {
   version: string;
   tiers: string[]; // lowest first
   start_tier: string;
+  // Effort steps per tier, lowest first. Together with the tiers they make
+  // the ladder: cheap:low, cheap:high, middle:low, ... (effort before model).
+  effort_steps: Record<string, string[]>;
   switching: {
-    max_tiers_per_switch: number;
+    max_steps_per_move: number;
     step_up: "accept";
     step_down_pays_back_within_calls: number;
   };
@@ -62,14 +65,30 @@ export function checkPolicy(policy: Policy): void {
     throw new Error(`policy: 'start_tier' must be one of the tiers, not '${policy.start_tier}'`);
   }
   const sw = policy.switching;
-  if (!sw || !Number.isInteger(sw.max_tiers_per_switch) || sw.max_tiers_per_switch < 1) {
-    throw new Error("policy: 'switching.max_tiers_per_switch' must be a whole number of at least 1");
+  if (!sw || !Number.isInteger(sw.max_steps_per_move) || sw.max_steps_per_move < 1) {
+    throw new Error("policy: 'switching.max_steps_per_move' must be a whole number of at least 1");
   }
   if (sw.step_up !== "accept") {
     throw new Error("policy: 'switching.step_up' uses a setting the code does not support");
   }
   if (!Number.isInteger(sw.step_down_pays_back_within_calls) || sw.step_down_pays_back_within_calls < 0) {
     throw new Error("policy: 'switching.step_down_pays_back_within_calls' must be a whole number of 0 or more");
+  }
+  const es = policy.effort_steps;
+  if (!es || typeof es !== "object") throw new Error("policy: 'effort_steps' must give the effort steps of every tier");
+  for (const tier of Object.keys(es)) {
+    if (!policy.tiers.includes(tier)) throw new Error(`policy: 'effort_steps' names unknown tier '${tier}'`);
+  }
+  for (const tier of policy.tiers) {
+    const levels = es[tier];
+    if (!Array.isArray(levels) || levels.length === 0) throw new Error(`policy: 'effort_steps' has no steps for tier '${tier}'`);
+    let last = -1;
+    for (const level of levels) {
+      const rank = PI_THINKING_LEVELS.indexOf(level);
+      if (rank === -1) throw new Error(`policy: tier '${tier}' has unknown effort '${level}'`);
+      if (rank <= last) throw new Error(`policy: the effort steps of tier '${tier}' must go from lowest to highest, each once`);
+      last = rank;
+    }
   }
   const am = policy.allowed_models;
   if (!am || !Array.isArray(am.exclude_providers) || typeof am.open_source_only !== "boolean") {
@@ -118,16 +137,6 @@ export function applyFloors(
 ): PolicyDecision {
   let decision: PolicyDecision = { tier: suggestedTier, rule: "engine-suggestion" };
   tierRank(policy, suggestedTier); // stops on an unknown tier
-
-  const am = policy.allowed_models;
-  if (!am || !Array.isArray(am.exclude_providers) || typeof am.open_source_only !== "boolean") {
-    throw new Error("policy: 'allowed_models' needs exclude_providers (a list) and open_source_only (true or false)");
-  }
-  for (const key of ["max_input_price", "max_output_price"] as const) {
-    if (am[key] !== null && (typeof am[key] !== "number" || am[key] < 0)) {
-      throw new Error(`policy: 'allowed_models.${key}' must be a price of 0 or more, or null for no limit`);
-    }
-  }
   for (const floor of policy.floors ?? []) {
     const started = touchedPaths.some((p) => pathIsUnder(p, floor.folders));
     if (started && tierRank(policy, decision.tier) < tierRank(policy, floor.min_tier)) {
@@ -137,67 +146,98 @@ export function applyFloors(
   return decision;
 }
 
+// The ladder: every (tier, effort) step, lowest first. Effort climbs inside a
+// tier before the tier changes (Meaza's decision A1, 8 Dec).
+export function ladder(policy: Policy): Step[] {
+  return policy.tiers.flatMap((tier) => policy.effort_steps[tier].map((effort) => ({ tier, effort })));
+}
+
+// Position of a step on the ladder (0 = lowest).
+export function stepIndex(policy: Policy, step: Step): number {
+  const i = ladder(policy).findIndex((s) => s.tier === step.tier && s.effort === step.effort);
+  if (i === -1) throw new Error(`policy: '${step.tier}:${step.effort}' is not a step of the ladder`);
+  return i;
+}
+
+// Every task starts on the start tier, at its lowest effort step.
+export function startStep(policy: Policy): Step {
+  return { tier: policy.start_tier, effort: policy.effort_steps[policy.start_tier][0] };
+}
+
+// Where the engine's suggestion sits on the ladder. An engine may give no
+// effort (null): then the same tier means "stay"; a higher tier means its
+// lowest step; a lower tier means its highest step.
+function suggestedIndex(policy: Policy, current: Step, s: EngineSuggestion): number {
+  if (s.effort !== null) return stepIndex(policy, { tier: s.tier, effort: s.effort });
+  const wantedRank = tierRank(policy, s.tier);
+  const currentRank = tierRank(policy, current.tier);
+  if (wantedRank === currentRank) return stepIndex(policy, current);
+  const efforts = policy.effort_steps[s.tier];
+  return stepIndex(policy, { tier: s.tier, effort: wantedRank > currentRank ? efforts[0] : efforts[efforts.length - 1] });
+}
+
 // What the policy needs to decide one call.
 export type DecideInput = {
-  currentTier: string;
+  current: Step; // the step the last call used
   suggestion: EngineSuggestion; // the engine's advice
   touchedPaths: string[]; // files read or edited so far in the task
-  // Switch-cost estimate for moving from the current tier to a target tier,
-  // or null when that tier has no prices yet.
-  estimateFor: (targetTier: string) => SwitchEstimate | null;
+  // Cost estimate for moving from the current step to a target step (a model
+  // switch or an effort change), or null when the prices are not known yet.
+  estimateFor: (target: Step) => SwitchEstimate | null;
 };
 
-export type FinalDecision = {
-  tier: string;
+export type FinalDecision = Step & {
   rule: string; // which policy rule decided (for the trace and /route)
-  estimate: SwitchEstimate | null; // the stay/switch estimate, when the tier changes or a step down is checked
+  estimate: SwitchEstimate | null; // the stay/switch estimate, whenever the step changes or a step down is checked
 };
 
 // The policy's decision for the next call. Order matters:
-// 1. limit the size of the move, 2. step-up / step-down rules, 3. floors LAST,
+// 1. move at most one step, 2. step-up / step-down rules, 3. floors LAST,
 // so nothing before them (engine or task text) can end below a floor.
 export function decide(policy: Policy, input: DecideInput): FinalDecision {
-  const { currentTier, suggestion } = input;
-  const current = tierRank(policy, currentTier);
-  let wanted = tierRank(policy, suggestion.tier);
+  const steps = ladder(policy);
+  const current = stepIndex(policy, input.current);
+  let wanted = suggestedIndex(policy, input.current, input.suggestion);
 
-  const maxMove = policy.switching.max_tiers_per_switch;
+  const maxMove = policy.switching.max_steps_per_move;
   if (wanted > current + maxMove) wanted = current + maxMove;
   if (wanted < current - maxMove) wanted = current - maxMove;
 
-  let tier = currentTier;
+  let chosen = current;
   let rule = "stay";
   let estimate: SwitchEstimate | null = null;
+  const kind = (i: number) => (steps[i].tier === input.current.tier ? "effort" : "model");
 
   if (wanted > current) {
-    tier = policy.tiers[wanted];
-    rule = "step-up";
+    chosen = wanted;
+    rule = `step-up:${kind(wanted)}`;
   } else if (wanted < current) {
-    const target = policy.tiers[wanted];
-    estimate = input.estimateFor(target);
+    estimate = input.estimateFor(steps[wanted]);
     const limit = policy.switching.step_down_pays_back_within_calls;
     if (estimate === null) {
       rule = "no-switch:no-prices";
     } else if (estimate.breakEvenCalls !== null && estimate.breakEvenCalls <= limit) {
-      tier = target;
-      rule = "step-down";
+      chosen = wanted;
+      rule = `step-down:${kind(wanted)}`;
     } else {
       rule = "no-switch:does-not-pay-back";
     }
   }
 
-  const floored = applyFloors(policy, tier, input.touchedPaths);
+  // Floors last. A floor raises the TIER; when it does, the task goes to that
+  // tier's lowest effort step. Effort can still change inside the floor's tier.
+  const floored = applyFloors(policy, steps[chosen].tier, input.touchedPaths);
   if (floored.rule !== "engine-suggestion") {
-    tier = floored.tier;
+    chosen = stepIndex(policy, { tier: floored.tier, effort: policy.effort_steps[floored.tier][0] });
     rule = floored.rule;
   }
 
-  // Every switch is priced before it happens (brief): make sure an estimate
-  // exists for the tier actually chosen.
-  if (tier !== currentTier && (estimate === null || rule !== "step-down")) {
-    estimate = input.estimateFor(tier);
+  // Every change is priced before it happens (brief): make sure an estimate
+  // exists for the step actually chosen.
+  if (chosen !== current && (estimate === null || !rule.startsWith("step-down"))) {
+    estimate = input.estimateFor(steps[chosen]);
   }
-  return { tier, rule, estimate };
+  return { ...steps[chosen], rule, estimate };
 }
 
 // Allowed models: why a model is NOT allowed by the policy, or null if it is.
@@ -214,13 +254,20 @@ export function whyNotAllowed(policy: Policy, m: ModelProfile): string | null {
   return null;
 }
 
-// Every model placed in a tier must be allowed. Checked at start-up, so a
-// disallowed model is refused before any task runs, never used silently.
-export function checkModelsAllowed(policy: Policy, list: ModelList): void {
+// Every model placed in a tier must be allowed, and must support every effort
+// step of its tier. Checked at start-up, so a model that does not fit is
+// refused before any task runs, never used silently.
+export function checkModelsAgainstPolicy(policy: Policy, list: ModelList): void {
   for (const tier of policy.tiers) {
     const name = list.tiers[tier];
     if (!name) continue;
-    const reason = whyNotAllowed(policy, list.models[name]);
+    const m = list.models[name];
+    const reason = whyNotAllowed(policy, m);
     if (reason) throw new Error(`policy: tier '${tier}' uses '${name}', which is not allowed: ${reason}`);
+    for (const effort of policy.effort_steps[tier]) {
+      if (!m.reasoning_levels.includes(effort)) {
+        throw new Error(`policy: tier '${tier}' uses '${name}', which does not support effort '${effort}'`);
+      }
+    }
   }
 }

@@ -158,7 +158,7 @@ export class ClueCollector {
   // After the tier changes, the step-up clues start again from zero, so the new
   // model gets its own chance (proposed, see DECISIONS.md). Without this, one
   // clue would push cheap -> middle -> strong on two calls in a row.
-  tierChanged(): void {
+  stepChanged(): void {
     this.errorCounts.clear();
     this.editCounts.clear();
     this.failedFixAttempts = 0;

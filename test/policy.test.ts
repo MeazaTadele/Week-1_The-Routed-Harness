@@ -2,12 +2,12 @@
 // a floor in policy.yaml in a way that breaks a promise, these tests fail.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadPolicy, checkPolicy, applyFloors, pathIsUnder, type Policy } from "../src/policy.ts";
+import { loadPolicy, checkPolicy, applyFloors, pathIsUnder, ladder, startStep, type Policy } from "../src/policy.ts";
 
 const policy = loadPolicy("policy.yaml");
 
 test("policy.yaml loads: three tiers, lowest first; tasks start on cheap", () => {
-  assert.equal(policy.version, "0.3");
+  assert.equal(policy.version, "0.4");
   assert.equal(policy.start_tier, "cheap");
   assert.deepEqual(policy.tiers, ["cheap", "middle", "strong"]);
 });
@@ -64,4 +64,19 @@ test("a broken policy is refused, not used", () => {
 
 test("an unknown suggested tier is refused", () => {
   assert.throws(() => applyFloors(policy, "turbo", []), /unknown tier 'turbo'/);
+});
+
+test("the ladder: effort climbs inside a tier before the tier changes", () => {
+  assert.deepEqual(
+    ladder(policy).map((s) => `${s.tier}:${s.effort}`),
+    ["cheap:low", "cheap:high", "middle:low", "middle:high", "strong:low", "strong:high"],
+  );
+  assert.deepEqual(startStep(policy), { tier: "cheap", effort: "low" });
+});
+
+test("broken effort steps are refused", () => {
+  const withSteps = (steps: Record<string, string[]>): Policy => ({ ...policy, effort_steps: steps });
+  assert.throws(() => checkPolicy(withSteps({ cheap: ["low", "high"], middle: ["low", "high"] })), /no steps for tier 'strong'/);
+  assert.throws(() => checkPolicy(withSteps({ ...policy.effort_steps, cheap: ["high", "low"] })), /lowest to highest/);
+  assert.throws(() => checkPolicy(withSteps({ ...policy.effort_steps, cheap: ["low", "turbo"] })), /unknown effort 'turbo'/);
 });

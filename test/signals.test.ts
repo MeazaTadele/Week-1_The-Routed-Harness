@@ -109,12 +109,12 @@ test("compaction marks the next call as cold, then clears", () => {
   assert.equal(c.snapshot().compactedSinceLastCall, false);
 });
 
-test("after a tier change, step-up clues start again from zero; touched files stay", () => {
+test("after a step change (model or effort), step-up clues start again from zero; touched files stay", () => {
   const c = new ClueCollector();
   tool(c, "read", { path: "payments/x.py" });
   tool(c, "bash", { command: "a" }, failText("E"), true);
   tool(c, "bash", { command: "a" }, failText("E"), true);
-  c.tierChanged();
+  c.stepChanged();
   const s = c.snapshot();
   assert.equal(s.sameErrorCount, 0);
   assert.ok(s.touchedPaths.includes("payments/x.py"));

@@ -17,6 +17,9 @@ export type ModelProfile = {
   context_window: number; // tokens
   prices: { input: number; cache_read: number; cache_write: number; output: number }; // $ per 1M tokens
   cache_lifetime_seconds: number;
+  // Does the provider keep its prompt cache when only the effort changes?
+  // null = not tested yet (counted as "no" by the cost estimate).
+  effort_change_keeps_cache: boolean | null;
   capability: { score: number; source: string }; // a public coding score, and where it comes from
   good_for: string; // plain words, from the provider's own documentation
 };
@@ -54,6 +57,9 @@ function checkProfile(name: string, m: ModelProfile): void {
   const p = m.prices;
   const numbers = [p?.input, p?.cache_read, p?.cache_write, p?.output, m.cache_lifetime_seconds];
   if (numbers.some((n) => typeof n !== "number" || n < 0)) fail("needs four prices and cache_lifetime_seconds");
+  if (m.effort_change_keeps_cache !== true && m.effort_change_keeps_cache !== false && m.effort_change_keeps_cache !== null) {
+    fail("needs effort_change_keeps_cache: true, false, or null (not tested yet)");
+  }
   if (typeof m.capability?.score !== "number" || typeof m.capability.source !== "string" || m.capability.source === "") {
     fail("needs a capability score and the source of that score");
   }

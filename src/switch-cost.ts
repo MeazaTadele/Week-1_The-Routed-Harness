@@ -78,3 +78,26 @@ export function estimateSwitch(
 
   return { stayUsd, switchUsd, stayCacheWarm, extraCostOfSwitchingUsd, savingPerLaterCallUsd, breakEvenCalls };
 }
+
+// An effort change on the SAME model (no model switch). Same prices before and
+// after. Pi sends the conversation unchanged (observations/2026-12-08-switch-test.md),
+// but whether the provider keeps its cache is up to the provider:
+//   keepsCache true  -> the next call is as warm as staying would be
+//   keepsCache false -> the next call is cold
+//   keepsCache null  -> unknown: counted as cold (the cautious choice; PROPOSED)
+// The output length is guessed the same for both efforts, so there is no
+// saving per later call (simplification: lower effort usually writes fewer
+// thinking tokens; see KNOWN_GAPS.md).
+export function estimateEffortChange(
+  prices: ModelPrices,
+  shape: CallShape,
+  cache: CacheState,
+  keepsCache: boolean | null,
+): SwitchEstimate {
+  const stayCacheWarm = cacheIsWarm(prices, cache);
+  const stayUsd = callCostUsd(prices, shape, stayCacheWarm);
+  const switchUsd = callCostUsd(prices, shape, stayCacheWarm && keepsCache === true);
+  const extraCostOfSwitchingUsd = switchUsd - stayUsd;
+  const breakEvenCalls = extraCostOfSwitchingUsd <= 0 ? 0 : null;
+  return { stayUsd, switchUsd, stayCacheWarm, extraCostOfSwitchingUsd, savingPerLaterCallUsd: 0, breakEvenCalls };
+}

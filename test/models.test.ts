@@ -6,7 +6,7 @@ import { writeFileSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { loadModels, pricesFor, profileFor } from "../src/models.ts";
-import { loadPolicy, checkModelsAllowed, whyNotAllowed, type Policy } from "../src/policy.ts";
+import { loadPolicy, checkModelsAgainstPolicy, whyNotAllowed, type Policy } from "../src/policy.ts";
 
 const tiers = ["cheap", "middle", "strong"];
 const policy = loadPolicy("policy.yaml");
@@ -19,6 +19,7 @@ const example = (provider: string, openSource: boolean, input: number, output: n
     context_window: 131072
     prices: { input: ${input}, cache_read: 0.1, cache_write: 1.25, output: ${output} }
     cache_lifetime_seconds: 300
+    effort_change_keeps_cache: null
     capability: { score: 40, source: "made-up example" }
     good_for: "made-up example"`;
 
@@ -69,7 +70,7 @@ test("an unknown reasoning level is refused", () => {
 });
 
 test("allowed models: today's policy (nothing decided yet) restricts nothing", () => {
-  assert.doesNotThrow(() => checkModelsAllowed(policy, loadModels(twoModels, tiers)));
+  assert.doesNotThrow(() => checkModelsAgainstPolicy(policy, loadModels(twoModels, tiers)));
 });
 
 test("allowed models: an excluded provider, a closed model or a high price is refused", () => {
@@ -79,5 +80,5 @@ test("allowed models: an excluded provider, a closed model or a high price is re
   assert.match(whyNotAllowed(strict({ exclude_providers: ["prov-b"] }), big) ?? "", /provider 'prov-b' is excluded/);
   assert.match(whyNotAllowed(strict({ open_source_only: true }), big) ?? "", /only open-source/);
   assert.match(whyNotAllowed(strict({ max_output_price: 10 }), big) ?? "", /output price 25 is above the limit of 10/);
-  assert.throws(() => checkModelsAllowed(strict({ open_source_only: true }), list), /tier 'strong' uses 'big', which is not allowed/);
+  assert.throws(() => checkModelsAgainstPolicy(strict({ open_source_only: true }), list), /tier 'strong' uses 'big', which is not allowed/);
 });

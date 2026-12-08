@@ -2,7 +2,7 @@
 # Rules here talk about TIERS, never about model names.
 # Which real model sits in each tier, and its prices: models.yaml.
 
-version: "0.3"
+version: "0.4"
 
 # The tiers, from lowest to highest. "Higher" means stronger and more expensive.
 tiers:
@@ -10,17 +10,27 @@ tiers:
   - middle
   - strong
 
-# Every task starts on this tier, before there are any clues.
+# Every task starts on this tier (at its lowest effort step), before there are any clues.
 start_tier: cheap
+
+# Effort (thinking) steps inside each tier, lowest first, using Pi's names.
+# Together with the tiers they make a ladder, climbed one step at a time:
+#   cheap:low -> cheap:high -> middle:low -> middle:high -> strong:low -> strong:high
+# So the effort is raised BEFORE the model changes, and lowered before the
+# model steps down. "Lowest, then straight to highest" (no medium step).
+effort_steps:
+  cheap: [low, high]
+  middle: [low, high]
+  strong: [low, high]
 
 # Switching rules. The engine suggests; these rules decide.
 switching:
-  # Move at most this many tiers in one switch (a floor may still jump further).
-  max_tiers_per_switch: 1
+  # Move at most this many ladder steps at once (a floor may still jump further).
+  max_steps_per_move: 1
   # Step up: accept the engine's suggestion straight away (no cost check).
   # Stepping up buys quality, so it is never refused for price.
   step_up: accept
-  # Step down: accept only if the switch-cost calculator says the saving
+  # Step down (lower effort, or a cheaper model): accept only if the cost estimate says the saving
   # pays back the extra cost of switching within this many later calls.
   # (Right after a compaction the cache is cold, so a step down pays at once.)
   step_down_pays_back_within_calls: 3

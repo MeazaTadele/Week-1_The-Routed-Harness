@@ -56,3 +56,16 @@ test("output tokens are priced at each model's own output price", () => {
   close(callCostUsd(frontier, shape, true), 25);
   close(callCostUsd(fifthPrice, shape, true), 5);
 });
+
+test("effort change on the same model: warm cache kept only if the provider keeps it", async () => {
+  const { estimateEffortChange } = await import("../src/switch-cost.ts");
+  const p = { input: 1, cacheRead: 0.05, cacheWrite: 1.25, output: 5, cacheLifetimeSeconds: 300 };
+  const shape = { prefixTokens: 60_000, newTokens: 1_000, outputTokens: 500 };
+  const warm = { secondsSinceCacheLastUsed: 10, cacheResetSinceLastCall: false };
+  assert.equal(estimateEffortChange(p, shape, warm, true).extraCostOfSwitchingUsd, 0);
+  assert.ok(estimateEffortChange(p, shape, warm, false).extraCostOfSwitchingUsd > 0);
+  // Unknown (null) is counted like "no": cautious.
+  assert.equal(estimateEffortChange(p, shape, warm, null).breakEvenCalls, null);
+  // Cold anyway (after a compaction): changing effort costs nothing extra.
+  assert.equal(estimateEffortChange(p, shape, { ...warm, cacheResetSinceLastCall: true }, null).breakEvenCalls, 0);
+});
