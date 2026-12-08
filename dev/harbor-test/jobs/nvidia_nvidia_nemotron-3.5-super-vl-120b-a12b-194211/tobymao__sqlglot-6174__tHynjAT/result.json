@@ -1,0 +1,139 @@
+{
+    "schema_version": 1,
+    "id": "cf17d976-c304-4d3f-8575-46e1cdbdf6da",
+    "task_name": "swe-rebench/tobymao__sqlglot-6174",
+    "trial_name": "tobymao__sqlglot-6174__tHynjAT",
+    "trial_uri": "file:///home/user/Week-1_The-Routed-Harness/dev/harbor-test/jobs/nvidia_nvidia_nemotron-3.5-super-vl-120b-a12b-194211/tobymao__sqlglot-6174__tHynjAT",
+    "task_id": {
+        "path": "/tmp/claude-0/s/082556245994/scratchpad/ds/swe-rebench-leaderboard/tobymao__sqlglot-6174"
+    },
+    "source": "swe-rebench-leaderboard",
+    "task_checksum": "7344e0a5dc0cf03b15301dc2d48dd8b30238b32670eec304ad6457b5fbcbde9b",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "/tmp/claude-0/s/082556245994/scratchpad/ds/swe-rebench-leaderboard/tobymao__sqlglot-6174",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench-leaderboard"
+        },
+        "trial_name": "tobymao__sqlglot-6174__tHynjAT",
+        "trials_dir": "/home/user/Week-1_The-Routed-Harness/dev/harbor-test/jobs/nvidia_nvidia_nemotron-3.5-super-vl-120b-a12b-194211",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [
+                "/home/user/Week-1_The-Routed-Harness/dev/harbor-test/cloud-proxy.compose.yaml"
+            ],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "70687453-74dd-4205-9e5f-e0cc21ce4944",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 3114604,
+        "n_cache_tokens": 2857424,
+        "n_output_tokens": 35870,
+        "cost_usd": null,
+        "model_usage": {
+            "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b": {
+                "n_input_tokens": 3114604,
+                "n_cache_tokens": 2857424,
+                "n_output_tokens": 35870,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-08T19:50:35.741923Z",
+    "finished_at": "2026-12-08T19:58:54.023805Z",
+    "environment_setup": {
+        "started_at": "2026-12-08T19:50:35.745478Z",
+        "finished_at": "2026-12-08T19:50:37.959207Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-08T19:50:37.959254Z",
+        "finished_at": "2026-12-08T19:51:02.957908Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-08T19:51:02.958250Z",
+        "finished_at": "2026-12-08T19:58:36.249118Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-08T19:58:36.724467Z",
+        "finished_at": "2026-12-08T19:58:40.803238Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}
