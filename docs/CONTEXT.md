@@ -94,7 +94,7 @@ See `docs/RESEARCH.md` for the full list with file paths. Most important: Pi dro
 
 - Record Harbor and Node versions on the laptop. (Decided on 8 Dec: Pi 1.8.0, YAML policy file, Node's test runner, tiers in the policy with a separate model list, `yaml` 2.9.0.)
 - How the plugin gets loaded in a Harbor run (custom Harbor agent or Pi auto-discovery).
-- Model pool (at least 2 models, at least 2 providers, priciest at least 3x the cheapest per token), depending on what credits arrive.
+- Model pool: **decided 8 Dec** (no credits will come; free tiers only): strong Nemotron 3 Ultra, middle Nemotron 3.5 Super, cheap Nemotron 3.5 Lightning (all NVIDIA free API), plus Gemini 3.5 Flash-Lite (Google) in a small role; prices from OpenRouter's list. See `DECISIONS.md`. Still open: filling `models.yaml` (cache-write price, NVIDIA cache lifetime and capability scores have no source yet).
 - Engine 2 (Jev, trained model, or second rules engine).
 - Decided 8 Dec: start on cheap, clue table, engine 1 limits, step-up and step-down rules (`DECISIONS.md`). Still open: cost ceiling and what happens when it is reached; latency target; effort per tier; trace record fields and timing; the step-3 details Claude proposed (`DECISIONS.md`).
 - Housekeeping (asked 8 Dec, not answered): remove the non-deliverable docs already pushed (`docs/BUILD_PLAN.md`, `docs/REQUIREMENTS.md`, `docs/RESEARCH.md`, `docs/research/`) and keep plans in an artifact? Keep `DECISIONS.md` in the repo?

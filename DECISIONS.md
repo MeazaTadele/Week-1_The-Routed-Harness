@@ -6,6 +6,19 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · The model pool and the price list
+
+- What Meaza decided (8 Dec, evening):
+  - **Strong tier: Nemotron 3 Ultra** (`nvidia/nemotron-3-ultra-550b-a55b`, NVIDIA free API). This is the model configuration A runs on.
+  - **Middle tier: Nemotron 3.5 Super** (`nvidia/nemotron-3.5-super-vl-120b-a12b`, NVIDIA), keeping the three tiers decided on 8 Dec.
+  - **Cheap tier: Nemotron 3.5 Lightning** (`nvidia/nemotron-3.5-lightning-30b-a3b`, NVIDIA). This is the model configuration B runs on.
+  - **Second provider: Gemini 3.5 Flash-Lite** (Google), in a small role (for example helper sub-tasks only); its exact role is part of the paused design decision.
+  - **Prices: OpenRouter's list**, read on 8 Dec (`observations/2026-12-08-free-models-in-pi.md`). Cost = tokens the provider reported × list price per token, split into cached input, uncached input and output. The free tiers charge nothing, so these are list-price costs, not money paid; RESULTS.md and the README must say so.
+- Why (evidence): all three Nemotrons work in Pi, are fast (about 1 to 2 seconds per call), have about 40 requests per minute each on NVIDIA's free API, and keep the cache when effort changes (`observations/2026-12-08-free-models-in-pi.md`). The strong model costs 12.5× the cheap one per input token and about 21× per output token, so the brief's "at least 3×" rule is met. Gemini, served by Google, meets the "two providers" rule under either reading. Kimi K3.1 Pro was ruled out: NVIDIA's free tier refused most of its calls (`observations/2026-12-08-model-choice-test.md`).
+- Trade-offs accepted: the test on three real tasks could not rank the models by coding skill (one pass in eleven runs; one run each), so the tiers follow price and reliability, not measured skill. Super passed none of its three tasks. Three Nemotrons may behave alike, which leaves routing less to gain. Gemini in Pi ends a task for good when its per-minute limit hits, and Pi showed no cached tokens on Gemini.
+- Still missing before `models.yaml` can be filled (no source yet, so not guessed): the cache-write price for the Nemotrons (OpenRouter lists none), the cache lifetime on NVIDIA (not published, not measured), and a capability score from a public leaderboard for each model.
+- Status: decided.
+
 ### 2026-12-08 · Challenge · Running Harbor in the Claude cloud session for the model-choice test
 
 - What: Meaza asked for a test of the candidate models on real SWE-rebench tasks before choosing the pool. Claude installed Harbor 0.28.0 in the cloud session (the version already read in `docs/RESEARCH.md`; this does not pin it) and ran stock Pi 1.8.0, no plugin, at Pi's default effort.
@@ -16,7 +29,7 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
   2. The task container could not reach the internet: the session's proxy listens on 127.0.0.1. Fixed with a Compose overlay (`dev/harbor-test/cloud-proxy.compose.yaml`) that puts the container on the host network with the proxy and its certificate. Only needed in the cloud, not on Meaza's laptop.
   3. Harbor's Pi installer failed because git did not trust the proxy's certificate (git reads its own setting). Fixed by adding `GIT_SSL_CAINFO` (and npm's `NPM_CONFIG_CAFILE`) to the overlay.
   4. One small task took 158 LLM calls (the tiny test task took 7), about 24 calls per minute, so each model runs one task at a time to stay under NVIDIA's ~40 requests per minute.
-- Status: runs in progress; results to be written by `dev/harbor-test/summarize.py`.
+- Status: done; results in `observations/2026-12-08-model-choice-test.md` (Ultra's sqlglot run stopped by hand at Meaza's request).
 
 ### 2026-12-08 · Open · Policy redesign: research done, decision paused by Meaza
 
