@@ -6,6 +6,14 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Input · Instructor walkthrough of Sim Hours worlds and scenarios (Yabebal, 8 Dec, video shared by Meaza)
+
+- **What was shown:** an example Copperline world (Pi 1.8.0 + a `copperline-route` plugin): 19 components (18 built-in units, 1 composed `software/feature-flag-service` as the route-rollout flag), 19 connectors, teams such as platform-infra, devex, dev-productivity and finops. Each unit offers a list of fault hooks (tags such as `renamed-field-read-as-default`, `rate-limit-per-process`, `retry-storm`); the world plants none, a scenario plants one.
+- **His three example incidents** (from his own Claude chat): "Floor below" (policy renamed the floor field, old runners load no floors), "Full fare" (the gateway moved OpenAI to the Responses API, the meter misses the renamed cached-token field and prices input about 5× too high), "Every process for itself" (each sub-task process has its own rate budget; 8 runners ask for about 4× the plan). All three sit on one of Pi's two "seams": the sub-task process boundary, and the gap between Pi's normalised usage and the gateway's raw usage.
+- **What he said:** treat his world as a **baseline** and be different ("you're willing to be more different"). The deadline covers everything, the interview included.
+- **What it changes for us:** Claude's first incident list (P1 floor field renamed, Q2 usage field renamed) is almost the same as his "Floor below" and "Full fare", and the Sim Hours library faults (`policy_field_renamed`, `usage_fields_renamed`, `per_process_budgets`) match his examples. New incident options that sit on seams of **our** design (one Pi process, a virtual model) are being prepared for Meaza to choose from.
+- Status: input recorded; incident choice open.
+
 ### 2026-12-08 · Decision · How effort moves inside the ladder, and the embedding model for engine 2
 
 - **Effort steps:** options (a) one level at a time (low → medium → high), (b) lowest, then straight to highest (low → high). Meaza asked for Claude's view; Claude recommended (b) (it is what the research tested; fewer effort changes means fewer possible cache misses; a stuck task reaches a stronger model sooner; downside: skips medium). **Meaza agreed: (b).** Built so the policy lists each tier's steps (`effort_steps`), so changing to (a) is a one-line edit.
