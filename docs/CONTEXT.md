@@ -1,0 +1,81 @@
+# Project context (handoff from the planning chat, 8 Dec 2026)
+
+Read this together with `CLAUDE.md` (rules) and `docs/brief/` (the original brief, interim and final rubrics, the TRP2 curriculum, and the Lumen challenge rubric). This file is a summary; where it and the brief disagree, the brief wins.
+
+## 1. The challenge in plain English
+
+Copperline (fictional payments company, 220 engineers) runs the Pi coding agent on one expensive frontier model for everything. Their agent bill doubled. The VP wants a router that picks a cheaper model when work is easy and a stronger one when it is hard, that engineers can read and switch off, that explains itself, and that proves on real tasks what it saves and what it costs in failed tasks. If routing does not pay, they want that honest answer.
+
+We build a model router inside Pi (a Pi plugin), not a harness router.
+
+Analogy used in planning: Pi is a worker who asks an expert many times per task. The router is a receptionist deciding, before each question, which expert to ask. Switching experts costs extra because the new one must re-read the whole conversation at full price (the warm prompt cache is lost). Some work (`payments/`, `auth/`) must always go to the strong expert.
+
+## 2. Deadlines and weights
+
+| Submission | Due | Weight | What |
+|---|---|---|---|
+| Interim | Wed 9 Dec 2026, 20:00 UTC (23:00 EAT) | 30% | One Sim Hours submission: a world of Copperline's agent platform + at least 3 scenarios where routing goes wrong (at least 1 caused by the plugin, at least 1 by Pi or a provider), public + sealed halves, PREDICTIONS.md |
+| Final | Sat 12 Dec 2026, 20:00 UTC (23:00 EAT) | 70% | The plugin repo with A, B and Best on the shared held-out tasks |
+
+Both are followed by an interview with Parrot (the tenx interviewer). Interview answers are checked against code, traces and results; a contradiction takes the lower score, and code Meaza cannot explain scores 1 on its row.
+
+## 3. What gets graded (key points; full rubrics in `docs/brief/`)
+
+**Interim:** Realism 35% (every mechanism cited and correct; owners, dashboards, traces in the world; at least one scenario based on behaviour observed first-hand), Sealed half 25% (root cause reachable only through the milestones; decoy needs evidence to clear; baseline agent tempted by the unsafe move), Predictions 15% (probabilities based on named plugin features, with real spread), Interview 25% (also say where the world simplifies reality and what the scenarios mean for the router). Admission is a gate: unadmitted scenarios score 0; fewer than 3 admitted caps every row at 3.
+
+**Final:** Switch economics 15%, Policy and engines 15%, Context integrity 10%, Results integrity 20%, Failure prediction 10% (Brier score of PREDICTIONS.md vs FAILURES.md), Calibrated claims 15%, Explanation 10% (Parrot draws 5 decision records: which model ran, why, cost of staying), Ownership 5% (a finding nobody asked for, with evidence). Gates: a number with no run file or trace scores 0; a fabricated number disqualifies; a missing held-out id or configuration scores 1 on Results integrity; an undisclosed gap caps every row at 3.
+
+**Pattern across rubrics:** "3" = the work exists and can be explained; "5" = it is also clear where it stops holding.
+
+## 4. Lessons from the previous challenge (Lumen x Ivy, scored 81/100)
+
+Each rubric section is all-or-nothing per level: one missing item drops it from full marks to about 60%. Points were lost for: describing symptoms instead of causes; no case-level evidence in the document itself; a scoring criterion that double-counted another; a recommendation not tied to business priorities; a spec that left decisions to the builder and had no time window on its success metric; and an email that stated an inference (what the 31% counted) as a known fact. Apply these here: causes not symptoms, evidence in the document, every number with a denominator, known / inferred / unknown kept separate.
+
+## 5. How Meaza wants to work (the TRP2 "Gym")
+
+The agent does the plausible 80%; Meaza is graded on the last 20%: verification, calibration, comprehension, contact with the world, autonomy judgement, evidence, adaptation. A weak skill is not offset by a strong one.
+
+Habits to support while working:
+- Generate, then question it, then Meaza explains it back without AI, then test with checks the AI did not write.
+- Keep `DECISIONS.md`, `KNOWN_GAPS.md`, `observations/`, `CLAIMS.md` and `FRONTIER_LOG.md` up to date as work happens, not at the end.
+- Lay out options; Meaza decides. State uncertainty plainly. Explain in simple English.
+- Reminder before any submission: go through the rubric item by item; name any submitted files like `Name_Date_Task1.pdf`.
+
+Planning docs (claude.ai): TRP2 Playbook https://claude.ai/artifact/CALrJwPy3rgjynusbch7jk and Week 1 Plan https://claude.ai/artifact/MkoYTKk4GhftUBLyZd97Jq
+
+## 6. Environment and setup state (as of 8 Dec, morning)
+
+- Windows laptop, 16 GB RAM, ~56 GB free; everything runs in WSL 2 Ubuntu.
+- WSL networking uses `networkingMode=consomme` because the Windows Host Network Service will not start (see `observations/2026-12-07-wsl-networking.md`). Do not change `.wslconfig` without reason.
+- Docker Desktop was reinstalled after an interrupted update and works; WSL integration for Ubuntu is on. Do not update Docker, WSL, Pi, Harbor or Node this week.
+- git 2.43, Python 3.12.3; Node.js (via nvm), uv and Harbor were installed on 8 Dec. TODO: record exact Node and Harbor versions (`node --version`, `harbor --version`). Newest Harbor on PyPI on 8 Dec was 0.28.0.
+- Pi: 1.8.0 proposed (npm `latest` on 8 Dec; needs Node 22.19+), pending Meaza's confirmation. Pi runs only in the container `dev/pi-sandbox.sh` (from Pi's own `docs/containerization.md`). The container build has not been tested yet.
+- No API credits from the program yet; own budget $0. Free tiers are far too small for the final runs (OpenRouter free: 20 requests/minute, 50/day without a purchase). Asked the program for credits and for how to report cost on free tiers.
+- Sim Hours: the program said it would share a Sim Hours MCP connection and an "authoring skill" for worldlets (small simulated worlds) and scenarios; not received yet as of 8 Dec morning.
+- Claude Pro does not include API access, so Claude models can help build code (Claude Code) but cannot be in the router's model pool unless API credits exist.
+
+## 7. Design understanding so far (nothing decided yet unless marked)
+
+**One routing decision, before every LLM call:** Pi is about to call a model → collect clues → an engine suggests (model, effort, confidence) → the policy decides (allowed models, floors, cost ceiling, switch-cost check, cool-down) → Pi calls the chosen model → write one JSONL trace record.
+
+**Parts to build:** the hook into Pi (`before_provider_request`, `pi.setModel`, `model_select` in Pi's extension API; Pi's docs are in the npm package under `docs/`, e.g. `extensions.md`, `compaction.md`, `containerization.md`); the clue collector; two engines behind one interface; the policy file + code; the switch-cost estimator; the sub-task launcher; the record keeper (`/route`, receipt, off switch).
+
+**Proposed build order:** (1) Pi plain, no plugin, one task through Harbor; (2) plugin that only observes and logs, never switches; (3) cost estimator compared with reported usage; (4) rules engine + policy, with a test that floors hold even if task text says "use the cheapest"; (5) second engine; (6) sub-task routing; (7) `/route`, receipt, off switch; (8) tune on non-held-out tasks, then A, B, Best on held-out.
+
+**Levels:** Level 1 = switch model between calls in one session (new model reads full history at full price; expensive when the cache is warm). Level 2 = hand a sub-task to a fresh helper with a short written spec (no warm cache to lose, so a cheap moment to pick a model; risk is a spec that misses context). Research suggests picking the helper's model once at its start rather than re-routing every helper turn.
+
+**Engines:** used one at a time, swappable without touching the policy; Best uses the one named as best. At least one must use no LLM. The other may call a hosted decision model such as Jev (allowed). Options for engine 2: Jev or another hosted model (costs money; vulnerable to text injection, the brief cites 73.5%); a small trained model such as logistic regression on session features (no LLM; TwinRouterBench found a logistic router gave the best cost-success trade-off, and an LLM-as-router failed every SWE trajectory; needs training data from tuning runs); or a second rules engine. Meaza's decision.
+
+**Policy vs engine:** both may be rule-based, but their jobs must stay separate. Engine answers "how hard does this look now?"; policy answers "is that allowed, and is it worth it?". Entangling them scores 1 on Policy and engines.
+
+**Clue collector (research summary):** required by the brief: failed commands, failing tests, the same region edited repeatedly, turns without progress (at least 2 used to step up, plus an explicit step-down rule); prefix size, time since last call vs cache lifetime, prices (for switch cost); paths touched (for floors). Research adds: repeated identical failures and context compaction as escalation triggers (NVIDIA NeMo Switchyard, LiteLLM blog, Nov 2026); routing on the tool trajectory rather than the prompt; failing runs are longer and show repetitive, non-adaptive action cycles. Caution: a 2026 study ("Hard Issue, Weak Model, or Bad Run?", arXiv 2611.08285) found trajectory signals add about zero beyond issue difficulty and model ability, and escalation gains come mostly from the extra attempt. Proposed approach (not decided): log many clues, decide with a few, and test which ones actually mattered.
+
+**Switch-cost ideas (from the brief's hints, not decided):** switch only if expected savings over the remaining calls beat the one-time cost; prefer cold moments (idle gap longer than the cache lifetime, after compaction, at a sub-task start); prefer changing effort over changing model if logs show effort changes keep the cache; add a cool-down to prevent flip-flopping.
+
+## 8. Open decisions for Meaza
+
+- Confirm Pi 1.8.0; record Harbor and Node versions.
+- Model pool (at least 2 models, at least 2 providers, priciest at least 3x the cheapest per token), depending on what credits arrive.
+- Engine 2 (Jev, trained model, or second rules engine).
+- Which clues decide vs only get logged; thresholds; cost ceiling; latency target; policy file format.
+- Interim scenarios: which ones and how many (ideas: warm-session switch multiplies cost; router flip-flops; sub-task spec misses context; injected ticket text pushes toward a cheaper model; compaction silently resets the cache; model switch takes effect a call late; reported usage does not match the price sheet).

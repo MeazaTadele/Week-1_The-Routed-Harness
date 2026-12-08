@@ -2,6 +2,8 @@
 
 This is Meaza's TRP2 Week 1 project (10 Academy): a model-routing plugin for the Pi coding agent, evaluated on held-out SWE-rebench tasks. The work is graded on what is committed and on an interview where Meaza must explain the code, traces and results herself.
 
+Before starting any work, read `docs/CONTEXT.md` (everything decided and researched so far, the setup state and the open decisions) and the original brief and rubrics in `docs/brief/`. Keep `docs/CONTEXT.md` up to date when decisions are made or the setup changes.
+
 ## How to work with Meaza
 
 - Do not make decisions for her. When there is a choice (models, thresholds, formats, which scenarios), lay out the options with trade-offs and let her choose. Record her choice in `DECISIONS.md`.
