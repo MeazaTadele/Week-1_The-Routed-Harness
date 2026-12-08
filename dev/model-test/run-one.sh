@@ -8,7 +8,7 @@ MODEL="$1"; THINK="${2:-low}"
 docker run --rm --network host \
   -e HTTPS_PROXY="$HTTPS_PROXY" -e NODE_USE_ENV_PROXY=1 -e NODE_EXTRA_CA_CERTS=/ca.crt \
   -v /root/.ccr/ca-bundle.crt:/ca.crt:ro \
-  -e GROQ_API_KEY=proxy-injected -e OPENROUTER_API_KEY=proxy-injected -e GEMINI_API_KEY=proxy-injected \
+  -e GROQ_API_KEY=proxy-injected -e OPENROUTER_API_KEY=proxy-injected -e GEMINI_API_KEY=proxy-injected -e NVIDIA_API_KEY=proxy-injected \
   -v "$ROOT:/workspace" -w /workspace --entrypoint bash pi-sandbox:1.8.0 -c "
     T=\$(mktemp -d); mkdir -p \$T/agent \$T/work
     [ -f dev/model-test/models.json ] && cp dev/model-test/models.json \$T/agent/models.json

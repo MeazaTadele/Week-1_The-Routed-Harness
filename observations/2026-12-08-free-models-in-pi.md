@@ -92,3 +92,46 @@ Gemini 3.5 Flash was not visible in the screenshot. The 429 after about 5 quick 
 - The key lists 111 models (`https://opencode.ai/zen/v1/models`, same list at `https://opencode.ai/inference/openai/v1/models`), 12 of them free: big-pickle, deepseek-v4.1-flash-free, mimo-v2.6-flash-free, iceman-free, flint-40b-free, nemotron-3.5-super-vl-free, nemotron-3.5-lightning-free, hy4-flash-free, seaglass-alpha-free, subq-savant-1.4-free, muse-ember-1.1-free, jev-1.13-free. All but jev list tool support. Every model in the list says `"effort_updates": false`.
 - **Every free model refused the first API request**: HTTP 429 `FreeUsageLimitError`, "Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going" (tested: deepseek-v4.1-flash-free, big-pickle, nemotron-3.5-super-vl-free, mimo-v2.6-flash-free, muse-ember-1.1-free). So OpenCode's free models work only inside OpenCode's own app, not from Pi.
 - `FreeUsageLimitError` is on Pi 1.8.0's list of errors it never retries (see the Gemini addendum above).
+
+## Addendum: NVIDIA NIM free API (Meaza's key, evening of 8 Dec)
+
+Key saved for `integrate.api.nvidia.com` and added by the session proxy, as with the other keys.
+
+**Models.** The key lists 32 models (`/v1/models`). The coding-capable ones: moonshotai/kimi-k3.1-pro, mistralai/mistral-large-4-1t-a52b, minimaxai/minimax-m3.1-flash, z-ai/glm-5.3-flash, nvidia/nemotron-3-ultra-550b-a55b, nvidia/nemotron-3.5-super-vl-120b-a12b, nvidia/nemotron-3.5-lightning-30b-a3b, plus smaller ones (nemotron-3-nano-omni, nemotron-3.5-bolt, stepfun step-5-preview, poolside laguna-xs-2.1). No gpt-oss and no DeepSeek. Pi 1.8.0's built-in `nvidia` provider lists 11 of them (`pi --list-models`); it gives Nemotron 3.5 Super a maximum output of only 8.2K tokens.
+
+**One tool call, direct API (`dev/model-test/probe.py`).** All 7 coding models answered with a correct tool call. Time for that one request: Nemotron Ultra 1.6 s, Super 0.8 s, Lightning 1.3 s, Kimi 23.8 s, MiniMax 27.8 s, Mistral Large 34.6 s, GLM 79.6 s.
+
+**One tool call inside Pi (`dev/model-test/run-one.sh nvidia/<id>`).** Nemotron Ultra, Super, Lightning, MiniMax M3.1 Flash and GLM 5.3 Flash all ran the bash tool and answered correctly.
+
+**Tiny bug-fix task inside Pi (`dev/model-test/run-task.sh`, effort low).** Nemotron Ultra, Super, Lightning and MiniMax all found the bug and their own last test run showed both tests passing. LLM calls per run: Ultra 7, Super 7, Lightning 7, MiniMax 6 (one was a connection reset, which Pi retried by itself). The script's own after-run test check printed nothing because it searched for `# pass` and this Node version prints `ℹ pass`; fixed after these runs and checked on the unfixed task (pass 0, fail 2).
+
+**Cache and effort (`dev/model-test/cache-test.py`, about 10,000-token prefix, effort low, low, high, low; cached tokens per call):**
+
+| Model | low | low | high | low | Effort change keeps the cache? |
+|---|---|---|---|---|---|
+| nemotron-3-ultra-550b-a55b | 0 | 8,768 | 8,768 | 8,768 | yes |
+| nemotron-3.5-super-vl-120b-a12b | 0 | 8,672 | 8,672 | 8,672 | yes |
+| minimax-m3.1-flash | 128 | 8,529 | 128 | 4,352 | no (and only half came back) |
+| kimi-k3.1-pro | 0 | 8,446 | 503 overloaded | 503 overloaded | not known |
+
+Inside Pi, NVIDIA's cached counts do come through: Lightning reported `cacheRead=2112` from its 4th call, MiniMax 2,740 once. Ultra and Super reported 0 at prompts of 1,500 to 3,900 tokens; why is not known (possibly a minimum size before caching starts).
+
+**Rate limit.** No rate-limit headers in any response. Measured with `dev/model-test/burst.py` and `dev/model-test/steady.py` (tiny requests, 5 output tokens):
+- 50 requests at once to Lightning: 21 accepted, 29 refused with HTTP 429 `{"status":429,"title":"Too Many Requests"}`.
+- After a 65-second pause: 21 to Lightning (16 accepted), then at once 21 to Super (all 21 accepted), then 10 more to Lightning (7 accepted). So the limit seems to count per model, not per key, and to use a rolling window.
+- A steady 40 requests per minute to Lightning for 90 seconds: 56 accepted, 4 refused.
+- Reading: about 40 requests per minute per model. This is an inference from one day's tests, not a published number. A daily cap was not tested.
+
+**Pi retries NVIDIA's errors.** "too many requests" and status 503 are on Pi 1.8.0's retryable list (`chunk-KBNQNV33.js`), and NVIDIA's messages contain none of the never-retry words ("billing", "quota exceeded" …), so Pi waits and retries, unlike with Gemini's per-minute limit.
+
+**Paid list prices for the same models (OpenRouter, per million tokens, read 8 Dec):**
+
+| Model | Input | Output | Cache read |
+|---|---|---|---|
+| kimi-k3.1-pro | $0.24 | $8.15 | $0.20 |
+| mistral-large-4 | $0.70 | $2.10 | $0.07 |
+| nemotron-3-ultra-550b-a55b | $0.25 | $2.00 | $0.10 |
+| minimax-m3.1-flash | $0.131 | $0.525 | $0.013 |
+| nemotron-3.5-super-vl | $0.06 | $0.35 | $0.01 |
+| nemotron-3.5-lightning | $0.02 | $0.096 | $0.01 |
+| glm-5.3-flash | $0.04 | $0.078 | $0.03 |

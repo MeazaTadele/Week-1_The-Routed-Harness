@@ -2,7 +2,8 @@
 # Same long prefix sent 4 times: effort low, low, high, low. Prints cached tokens and rate-limit headers.
 import json, sys, time, urllib.request
 BASES = {"groq": "https://api.groq.com/openai/v1", "openrouter": "https://openrouter.ai/api/v1",
-         "gemini": "https://generativelanguage.googleapis.com/v1beta/openai"}
+         "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+         "nvidia": "https://integrate.api.nvidia.com/v1"}
 prefix = "\n".join(f"def helper_{i}(x):\n    '''Helper number {i}: returns x plus {i} times three.'''\n    return x + {i} * 3\n" for i in range(260))
 def call(provider, model, effort):
     body = {"model": model, "max_tokens": 300, "messages": [
