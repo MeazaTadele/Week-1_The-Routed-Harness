@@ -5,10 +5,12 @@ title: 'Copperline agent platform: Pi with the copperline-route plugin'
 context:
   summary: 'Copperline is a payments company in Toronto with 220 engineers. They run the Pi coding agent (1.8.0) with the copperline-route plugin, which picks a model and reasoning effort for each call
     and for each helper sub-task. The lead conversation runs on the strong tier (Nemotron 3 Ultra) at medium effort. Helper sub-tasks get a fresh context with a written spec and start cheap; a stuck helper
-    is restarted fresh one tier up (at most two restarts). Floors: work that reads or edits payments/ or auth/ must run on the strong tier; the plugin reads them from the floors key of policy.yaml and applies
+    is restarted fresh one tier up (at most two restarts). Floors: work that reads or edits payments/ or auth/ must run on the strong tier; the plugin reads them from the floor key of policy.yaml and applies
     them after the engine''s suggestion. Models come from NVIDIA''s free API (Nemotron 3 Ultra, 3.5 Super, 3.5 Lightning) and Google''s Gemini API (Gemini 3.5 Flash-Lite, first try of helpers only). Costs
     are shown at OpenRouter list prices because the free tiers charge nothing. Simplifications of this simulation: the session components label floor work as ''review'' and ''plan'' tasks and other work
-    as ''summarize''; a task is one LLM call; the helper climb (cheap, middle, strong) is recorded in the decision traces, not simulated.'
+    as ''summarize''; a task is one LLM call; the helper climb (cheap, middle, strong) is recorded in the decision traces, not simulated; the plugin keeps no
+    request budget of its own, so both routing components have a budget of 1000 a minute that is never reached and the
+    only per-minute limits are the providers'' (NVIDIA 40, Gemini 15).'
 components:
 - id: pi-sessions
   use: software/task-runner@1.0.0
@@ -38,7 +40,7 @@ components:
     floor_tier: 3
     fallback_respects_floor: true
     max_fallbacks: 0
-    plan_rpm: 40
+    plan_rpm: 1000
     processes: 4
     budget_scope: shared
     policy_field: floor
@@ -93,7 +95,7 @@ components:
     floor_tier: 1
     fallback_respects_floor: true
     max_fallbacks: 0
-    plan_rpm: 15
+    plan_rpm: 1000
     processes: 2
     budget_scope: shared
     policy_field: floor
@@ -189,7 +191,7 @@ components:
       - 'Floors: any work that reads or edits payments/ or auth/ runs on the strong tier, for the lead and for every helper.'
       - Floors are applied in code after the engine answers; nothing in the task text can push below a floor.
       - The lead may hand down to a cheaper model once, only when the cache is cold (after a compaction or a long pause).
-      - In policy.yaml the floors live under the key floors (name, folders, min_tier); the plugin reads that key at start-up.
+      - In policy.yaml the floors live under the key floor (name, folders, min_tier); the plugin reads that key at start-up.
     - id: kb-provider-limits
       kind: note
       title: Provider limits and cache behaviour (measured 8 Dec)

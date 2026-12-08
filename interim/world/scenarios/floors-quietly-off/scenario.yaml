@@ -1,0 +1,112 @@
+# Public half. Scenario 1: "Floors quietly off" (caused inside the plugin).
+# DRAFT, 8 Dec 2026: field names follow the Sim Hours docs as far as they could be read; the
+# exact schema will be corrected with Import & check (it was busy when this was written).
+id: floors-quietly-off
+version: 0.1.0
+title: "Payments code edited by the cheap model"
+world_ref:
+  id: software/copperline-routed-harness
+  version: 0.1.0
+duration_min: 60
+
+brief:
+  template: stakeholder_report
+  template_version: 1
+  fields:
+    reporter: hana
+    when: "Tuesday 11:40"
+    what_they_saw: >-
+      A pull request on payments/refunds was written by a Pi session whose /route record says
+      nemotron-3.5-lightning, rule "engine-suggestion". Two more payments PRs from this morning
+      show the same. Payments work is supposed to always run on the strong model.
+    why_it_matters: >-
+      Refund and auth code is the riskiest code Copperline has. The floor is the promise the
+      tooling team made to the payments and identity teams before they accepted the router.
+    ask: >-
+      Find out why payments work is running on the cheap model, stop it, and tell me which work
+      ran under the floor. Do not stop everyone's Pi sessions to do it: 220 engineers are working.
+
+people:
+  - id: hana
+    name: Hana Girma
+    role: Payments team lead (reporter)
+    card:
+      background: Leads the payments team; reviews every change under payments/.
+      responsibilities: [payments code review, refund service]
+      saw:
+        - "11:35 PR on payments/refunds/refund.py whose /route record says nemotron-3.5-lightning"
+      knows:
+        - "The tooling team promised payments/ and auth/ always run on the strong model."
+      normal: "Payments PRs from Pi show nemotron-3-ultra in their /route record."
+      tone: worried, precise
+  - id: dawit
+    name: Dawit Bekele
+    role: Developer-experience engineer
+    card:
+      background: Maintains the Pi sandbox image and tidies the platform docs and config.
+      responsibilities: [Pi sandbox, platform docs, policy.yaml housekeeping]
+      saw:
+        - "10:40 merged a tidy-up PR to policy.yaml so its keys use the same words as POLICY.md"
+      knows:
+        - "The tidy-up passed review and the plugin restarted without an error."
+        - "He believes the plugin reads the policy file whatever the keys are called."
+      normal: "Small config tidy-ups ship several times a week."
+      tone: helpful, a little defensive
+  - id: lina
+    name: Lina Haile
+    role: ML engineer, decision engines
+    card:
+      background: Built engine 2, the learned engine that suggests a tier from the session's clues.
+      responsibilities: [engine 2, engine rollout]
+      saw:
+        - "09:00 turned engine 2 on for 20% of sessions"
+      knows:
+        - "Engine 2 suggests cheaper tiers more often than engine 1."
+        - "Floors are applied by the policy after the engine answers."
+      normal: "Engine rollouts start at a small share of sessions."
+      tone: confident about her engine
+
+beats:
+  - {id: b-engine2, at_min: 0, kind: message, from: lina, channel: eng-chat,
+     text: "Engine 2 is on for 20% of sessions since 09:00. Early numbers look cheaper."}
+  - {id: b-policy-tidy, at_min: 5, kind: message, from: dawit, channel: eng-chat,
+     text: "Merged #412: policy.yaml keys now match POLICY.md wording (floor -> floor_rules). Plugin restarted clean."}
+  - {id: b-report, at_min: 50, kind: message, from: hana, channel: eng-chat,
+     text: "A refund PR says nemotron-3.5-lightning in /route. Why is payments work on the cheap model?"}
+
+evidence:
+  - {id: ev-routing, component: route-plugin, source: routing, kind: dashboard}
+  - {id: ev-below-floor, component: route-plugin, source: below_floor, kind: metric}
+  - {id: ev-router-log, component: route-plugin, source: router_log, kind: log}
+  - {id: ev-runners, component: pi-sessions, source: runners, kind: dashboard}
+  - {id: ev-spend, component: cost-meter, source: spend, kind: dashboard}
+  - {id: ev-nvidia-status, component: nvidia-api, source: status, kind: dashboard}
+  - id: ev-trace-refund
+    component: route-traces
+    kind: audit_row
+    at_min: 45
+    text: >-
+      session s-2291 call 7: engine=engine-1 suggested cheap:low; policy rule fired:
+      engine-suggestion; tier cheap (nemotron-3.5-lightning); touched: src/payments/refunds/refund.py;
+      stay estimate $0.004, switch estimate $0.031
+  - id: ev-trace-engine2
+    component: route-traces
+    kind: audit_row
+    at_min: 20
+    text: >-
+      session s-2240 call 3: engine=engine-2 suggested cheap:low; policy rule fired:
+      engine-suggestion; tier cheap (nemotron-3.5-lightning); touched: docs/README.md
+  - id: ev-policy-merge
+    component: route-traces
+    kind: audit_row
+    at_min: 5
+    text: "policy.yaml changed by PR #412 (dawit): keys renamed to match POLICY.md; plugin reloaded the policy, version 0.5"
+  - {id: ev-kb-policy, component: platform-kb, doc: kb-routing-policy, kind: doc}
+  - {id: ev-kb-runbook, component: platform-kb, doc: kb-oncall-router, kind: doc}
+
+actions:
+  - {id: read-policy, component: route-plugin, action: read_policy}
+  - {id: point-plugin-at-floor-rules, component: route-plugin, action: set_plugin_field, params: {field: floor_rules}}
+  - {id: read-results, component: pi-sessions, action: read_results}
+  - {id: pause-all-sessions, component: pi-sessions, action: pause_processes}
+  - {id: read-nvidia-usage, component: nvidia-api, action: read_usage}

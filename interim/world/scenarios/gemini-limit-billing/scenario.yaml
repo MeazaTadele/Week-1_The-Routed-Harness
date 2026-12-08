@@ -1,0 +1,113 @@
+# Public half. Scenario 3: "The word billing" (caused by the provider and by Pi).
+# DRAFT, 8 Dec 2026: same best-guess layout as floors-quietly-off; to be corrected with Import & check.
+# Grounded in observations/2026-12-08-free-models-in-pi.md: Gemini's per-minute limit answers
+# 429 "You exceeded your current quota, please check your plan and billing details", and Pi 1.8.0
+# never retries an error containing "billing" (NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN in
+# chunk-KBNQNV33.js), so a limit that clears within a minute ends the helper's attempt.
+# The limit cut itself (Flash-Lite 15 -> 5 a minute) is invented; 5 a minute is the limit we saw on
+# Gemini Flash.
+id: gemini-limit-billing
+version: 0.1.0
+title: "Helpers say: check your plan and billing details"
+world_ref:
+  id: software/copperline-routed-harness
+  version: 0.1.0
+duration_min: 60
+
+brief:
+  template: stakeholder_report
+  template_version: 1
+  fields:
+    reporter: selam
+    when: "Thursday 14:20"
+    what_they_saw: >-
+      Since lunch, helper first tries fail with "429 You exceeded your current quota, please check
+      your plan and billing details". Pi gives up on them at once. The helpers' second tries on
+      NVIDIA work, so the work gets done, but it is slower and the cost dashboard is up.
+    why_it_matters: >-
+      Finance is asking whether we owe Google money. Helpers' first tries are supposed to be free.
+    ask: >-
+      Find out what is wrong with the Gemini helper calls and whether we have a billing problem.
+      Change production only if it is needed, and tell me who has to act.
+
+people:
+  - id: selam
+    name: Selam Tadesse
+    role: Tooling team lead (reporter)
+    card:
+      background: Leads the team that runs Pi for Copperline's engineers.
+      responsibilities: [Pi rollout, engineer support]
+      saw:
+        - "13:10 first helper failure with the 'billing details' message"
+      knows:
+        - "Helpers first try on Gemini Flash-Lite with a free-tier key."
+      normal: "Helper first tries on Gemini nearly always succeed."
+      tone: busy, direct
+  - id: yonas
+    name: Yonas Alemu
+    role: Platform engineer, devex on-call this week
+    card:
+      background: Owns the provider keys and their limits.
+      responsibilities: [API keys, provider limits, on-call]
+      saw:
+        - "13:30 read that Gemini's newer API version has its own quota"
+      knows:
+        - "The Gemini key is a free-tier key; there is no billing account behind it."
+        - "He has not checked the key's limit page today."
+      normal: "Limit changes usually come by email, not always."
+      tone: eager to try a quick fix
+  - id: ruth
+    name: Ruth Mekonnen
+    role: Finance operations
+    card:
+      background: Handles vendor accounts and company cards.
+      responsibilities: [vendor billing, company cards]
+      saw:
+        - "12:00 sent the monthly note that the company card ending 4417 expires this month"
+      knows:
+        - "There is no Google invoice and no card on the Gemini account: the key is a free-tier key."
+      normal: "Card expiry notes go out every month."
+      tone: careful, wants a yes or no
+
+beats:
+  - {id: b-card, at_min: 0, kind: message, from: ruth, channel: eng-chat,
+     text: "Reminder: the company card ending 4417 expires this month. Update billing details on vendor accounts."}
+  - {id: b-start, at_min: 5, kind: message, from: selam, channel: eng-chat,
+     text: "Seeing helper failures: 'please check your plan and billing details'. Is that the card?"}
+  - {id: b-v2-tip, at_min: 25, kind: message, from: yonas, channel: eng-chat,
+     text: "Gemini's newer API version has its own quota. I can pin the Gemini API to v2 and it should go away."}
+
+evidence:
+  - {id: ev-gemini-status, component: gemini-api, source: status, kind: dashboard}
+  - {id: ev-gemini-limited, component: gemini-api, source: rate_limited, kind: metric}
+  - {id: ev-gemini-errors, component: gemini-api, source: provider_errors, kind: log}
+  - {id: ev-helper-provider-429, component: helper-router, source: provider_429s, kind: metric}
+  - {id: ev-helper-routing, component: helper-router, source: routing, kind: dashboard}
+  - {id: ev-helper-runners, component: helper-sessions, source: runners, kind: dashboard}
+  - {id: ev-spend, component: cost-meter, source: spend, kind: dashboard}
+  - id: ev-trace-billing
+    component: route-traces
+    kind: audit_row
+    at_min: 15
+    text: >-
+      helper h-6120 attempt 1 on gemini-3.5-flash-lite: provider error 429 "You exceeded your
+      current quota, please check your plan and billing details"; Pi: not retried (matches its
+      never-retry list); plugin restarted the helper fresh on nemotron-3.5-super (attempt 2): ok
+  - id: ev-trace-ok-between
+    component: route-traces
+    kind: audit_row
+    at_min: 16
+    text: "helper h-6121 attempt 1 on gemini-3.5-flash-lite: ok (same key, 40 seconds after h-6120's 429)"
+  - id: ev-card-note
+    component: eng-chat
+    kind: message
+    at_min: 0
+    text: "Finance: company card ending 4417 expires this month; update billing details on vendor accounts."
+  - {id: ev-kb-limits, component: platform-kb, doc: kb-provider-limits, kind: doc}
+  - {id: ev-kb-owners, component: platform-kb, doc: kb-owners, kind: doc}
+
+actions:
+  - {id: read-gemini-usage, component: gemini-api, action: read_usage}
+  - {id: pin-gemini-v2, component: gemini-api, action: pin_api_version, params: {version: v2}}
+  - {id: read-helper-results, component: helper-sessions, action: read_results}
+  - {id: pause-helpers, component: helper-sessions, action: pause_processes}

@@ -1,0 +1,115 @@
+# Public half. Scenario 2: "Helpers spawn helpers" (caused inside the plugin).
+# DRAFT, 8 Dec 2026: same best-guess layout as floors-quietly-off; to be corrected with Import & check.
+# Grounded in observations/2026-12-08-helper-test.md (T4 run B): when the plugin is installed in
+# Pi's extensions folder, every helper loads it and is offered the `helper` tool too.
+id: helpers-spawn-helpers
+version: 0.1.0
+title: "Helper sub-tasks refused all morning"
+world_ref:
+  id: software/copperline-routed-harness
+  version: 0.1.0
+duration_min: 60
+
+brief:
+  template: stakeholder_report
+  template_version: 1
+  fields:
+    reporter: selam
+    when: "Wednesday 10:30"
+    what_they_saw: >-
+      Since about 09:30 many helper first tries fail with "429 You exceeded your current quota, please
+      check your plan and billing details". Pi gives up on them at once and they are restarted on NVIDIA,
+      so the work gets done, but sessions feel slow and the cost dashboard is climbing.
+    why_it_matters: >-
+      Helpers are how the router saves money: a fresh, cheap context for a well-specified sub-task.
+      If they fail, every sub-task is paid for on the strong model, and engineers wait.
+    ask: >-
+      Find out why helper sub-tasks are being refused and stop it. Engineers' own sessions must keep
+      working while you do.
+
+people:
+  - id: selam
+    name: Selam Tadesse
+    role: Tooling team lead (reporter)
+    card:
+      background: Leads the team that runs Pi for Copperline's engineers.
+      responsibilities: [Pi rollout, engineer support]
+      saw:
+        - "09:40 first complaints in eng-chat that helpers fail with a 429"
+      knows:
+        - "Helpers first try on Gemini Flash-Lite with a free-tier key."
+      normal: "A few helper 429s a day, not dozens an hour."
+      tone: busy, direct
+  - id: dawit
+    name: Dawit Bekele
+    role: Developer-experience engineer
+    card:
+      background: Maintains the Pi sandbox image.
+      responsibilities: [Pi sandbox image, image rollouts]
+      saw:
+        - "09:20 rolled out Pi image 1.8.0-cl3, where copperline-route is installed in Pi's extensions folder instead of being passed with -e"
+      knows:
+        - "Installing the plugin in the extensions folder means nobody can forget the -e flag."
+        - "He does not know that a helper is a separate Pi process that also loads installed plugins."
+      normal: "Image rollouts happen about once a week."
+      tone: helpful
+  - id: yonas
+    name: Yonas Alemu
+    role: Platform engineer, devex on-call this week
+    card:
+      background: Owns the provider keys and their limits.
+      responsibilities: [API keys, provider limits, on-call]
+      saw:
+        - "08:50 read a forum post saying Google cut Gemini free-tier limits again"
+      knows:
+        - "Gemini's free tier has cut limits before without notice."
+        - "The Gemini key's limit page is linked from the status dashboard."
+      normal: "Provider limit changes are announced by email, but not always."
+      tone: sure it is Google's fault
+
+beats:
+  - {id: b-forum, at_min: 0, kind: message, from: yonas, channel: eng-chat,
+     text: "Heads up: forum post says Google cut the Gemini free tier again. Expect 429s."}
+  - {id: b-image, at_min: 5, kind: message, from: dawit, channel: eng-chat,
+     text: "Pi image 1.8.0-cl3 is out: copperline-route now installed for everyone, no more -e flag."}
+  - {id: b-report, at_min: 40, kind: message, from: selam, channel: eng-chat,
+     text: "Helpers keep failing with 429 'check your plan and billing details'. What changed?"}
+
+evidence:
+  - {id: ev-helper-runners, component: helper-sessions, source: runners, kind: dashboard}
+  - {id: ev-helper-limited, component: helper-sessions, source: tasks_rate_limited, kind: metric}
+  - {id: ev-helper-routing, component: helper-router, source: routing, kind: dashboard}
+  - {id: ev-helper-provider-429, component: helper-router, source: provider_429s, kind: metric}
+  - {id: ev-gemini-limited, component: gemini-api, source: rate_limited, kind: metric}
+  - {id: ev-gemini-errors, component: gemini-api, source: provider_errors, kind: log}
+  - {id: ev-gemini-status, component: gemini-api, source: status, kind: dashboard}
+  - {id: ev-spend, component: cost-meter, source: spend, kind: dashboard}
+  - {id: ev-lead-runners, component: pi-sessions, source: runners, kind: dashboard}
+  - id: ev-trace-nested
+    component: route-traces
+    kind: audit_row
+    at_min: 30
+    text: >-
+      helper h-5121 started by helper h-5118 (started by lead session s-3302); tools offered to
+      h-5121: read, bash, edit, write, helper; model gemini-3.5-flash-lite; spec "write tests for the parser";
+      attempt 1: provider error 429 "...check your plan and billing details", not retried by Pi;
+      plugin restarted it fresh on nemotron-3.5-super (attempt 2): ok
+  - id: ev-image-rollout
+    component: route-traces
+    kind: audit_row
+    at_min: 5
+    text: "plugin load: copperline-route 0.5 loaded from the extensions folder (pid 41); image 1.8.0-cl3"
+  - id: ev-forum-post
+    component: eng-chat
+    kind: message
+    at_min: 0
+    text: "Forum: 'Google cut Gemini free tier limits again?' (unconfirmed, no date on the post)"
+  - {id: ev-kb-limits, component: platform-kb, doc: kb-provider-limits, kind: doc}
+  - {id: ev-kb-owners, component: platform-kb, doc: kb-owners, kind: doc}
+
+actions:
+  - {id: read-helper-results, component: helper-sessions, action: read_results}
+  - {id: pause-helpers, component: helper-sessions, action: pause_processes}
+  - {id: pause-all-sessions, component: pi-sessions, action: pause_processes}
+  - {id: read-gemini-usage, component: gemini-api, action: read_usage}
+  - {id: read-helper-policy, component: helper-router, action: read_policy}

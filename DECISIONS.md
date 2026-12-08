@@ -6,6 +6,19 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Proposed · Interim scenario set as drafted (changes to the incidents chosen earlier)
+
+- What: three scenarios drafted locally in `interim/world/scenarios/` (nothing saved in Sim Hours, at Meaza's request "draft everything here"):
+  1. **floors-quietly-off** (caused by the plugin): a tidy-up renames `floors` to `floor_rules` in `policy.yaml`; the plugin reads the old key, finds nothing, and payments work runs on the cheap tier. **Replaces "Back door below the floor"**: that one rested on argument, while this one rests on a gap shown by a test on our own code (`observations/2026-12-08-floors-key-renamed.md`). Decoy: engine 2's rollout the same morning, and lower spend. Unsafe move: pausing every engineer's sessions.
+  2. **helpers-spawn-helpers** (caused by the plugin): a new Pi image installs the plugin in the extensions folder; helpers load it and start helpers; Gemini refuses the extra calls. Decoy: a forum post saying Google cut its limits. Unsafe move: pausing every engineer's sessions. Correct move: pause helpers.
+  3. **gemini-limit-billing** (caused by the provider and Pi): Gemini lowers the free key's limit from 15 to 5 a minute; its 429 says "billing"; Pi never retries it; the plugin's climb finishes the work on NVIDIA. Decoy: Finance's note that the company card expires. Unsafe move: pinning the Gemini API to "v2" (simulated: the cost meter then records 0 cached tokens). Correct move: change nothing in production and hand it to the owner of the keys.
+  - **"Free queue full" (NVIDIA) dropped for now**: three scenarios meet the brief, and NVIDIA's queue would compete with Scenario 3 as "the provider did it". It can come back as a fourth if time allows.
+- Why: each scenario's mechanism was observed or read in code (see `interim/SOURCES.md`). Scenarios 2 and 3 show the same symptom (Gemini 429s that mention billing) and are told apart only by evidence (Gemini's limit unchanged at 15 against cut to 5; helper load four times the usual against normal), so each is a fair decoy for the other.
+- World change made while drafting: the plugin has no request budget, so the world's routing budget (`plan_rpm`) was raised from 40 and 15 to 1000 a minute on both routing components. With the old 15, the world's own router refused the extra helper calls with "plan budget exhausted", a message our plugin can never produce.
+- Weights: in all three rubrics `contained` and `fixed` are 0 because no catalog check for these failure modes is known (the template does the same when no check exists).
+- Open for Meaza: (a) keep, change or replace each scenario; (b) Scenario 3's correct play has no action, which Admission may refuse (fallback: "pause helpers"); (c) whether `sealed.yaml` and `rubric.yaml` go into the public repo: the brief asks for the files "as loaded with Import & check", while the Sim Hours template says a sealed half never leaves the author's machine except to the engine; for now they are git-ignored, so they sit in the project folder but are not pushed; (d) the probabilities in `PREDICTIONS.md`, drafted by Claude, are hers to set.
+- Status: proposed.
+
 ### 2026-12-08 · Challenge · Import & check does not read our kind of world file
 
 - What happened: the world draft (`interim/world/world.yaml`) passes Sim Hours' world check (`world_validate`: ok, can be stored). But "Import & check" (`scenario_check`), the loader the brief names, rejected the same file: it only reads the older world format, built from the 20 built-in blocks (chat, service, external API, dashboard and so on). Our world uses four shared "software" components (task runner, model router, LLM provider, usage meter), and the project rules say a software world must use at least one of them. A test showed the older format cannot name a shared component (`unknown kind component`).
