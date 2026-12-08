@@ -61,3 +61,14 @@ The Gemini key's model list had about 70 models; only 2 answered.
 ## Limits of these tests
 
 One request (or one short Pi task) per model, on one day; providers and free tiers change often. Not tested: a model switch with a real provider inside Pi (T3), how many calls one SWE task takes (T6).
+
+## Addendum (later on 8 Dec): Gemini with the key under `x-goog-api-key`
+
+Meaza saved the Gemini key under the `x-goog-api-key` header in the environment's settings. Then:
+
+- **Pi's own Google provider works:** gemini-3.5-flash and gemini-3.5-flash-lite each ran a real bash tool call and answered (`dev/model-test/run-one.sh`). Flash-Lite hit one HTTP 503 "high demand", which Pi retried by itself.
+- **A small bug-fix task (`dev/model-test/run-task.sh`, Gemini 3.5 Flash, effort low) stopped with HTTP 429** "You exceeded your current quota, please check your plan and billing details" after 4 calls. A minute later the same key answered again, so the limit was a per-minute one, not a daily one.
+- **Pi does not retry that error.** In Pi 1.8.0's code (`dist/bundle/chunks/chunk-KBNQNV33.js`), an error message matching `NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN` (words such as "billing", "quota exceeded", "insufficient_quota") is never retried, and that list is checked before the retryable list ("rate limit", "too many requests", "high demand" …). Google's per-minute message contains "billing", so Pi treats a limit that clears within a minute as a permanent one and ends the task.
+- With `retry.provider.maxRetries: 6` in Pi's settings (provider-level retries), the same task got further (10 calls) and then stopped on the same 429.
+- **Pi reported `cacheRead=0` on every Gemini call** in these runs (prompts of 1,300 to 5,800 tokens). Not known yet whether Gemini cached nothing at these sizes or whether Pi's Google provider does not pass the cached count through; the direct API test above did report cached tokens at about 10,000 tokens.
+- **Claude's mistake:** the tiny task's second test expected 25.43, but 25 × 0.9 × 1.13 is 25.425, which the code rounds to 25.42 because of floating-point error. The model spent calls on that. The test now uses a 20% tax (expected 27, checked against the fixed code).
