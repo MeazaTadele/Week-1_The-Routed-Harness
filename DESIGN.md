@@ -4,7 +4,13 @@ Maximum two pages.
 
 ## Engines and their shared interface
 
-TODO: the input every engine receives, the output it returns (model, effort, confidence), and the engines behind it (at least one uses no LLM).
+Code: `src/engine.ts` (the shared interface), `src/signals.ts` (clues), `src/engines/rules-engine.ts` (engine 1).
+
+- **Clues in:** a clue collector listens to Pi's events (a tool starts, a tool finishes, a model call finishes, a compaction) and keeps counts: the same error seen N times, failed fix attempts, the most edits to one file, whether the last test run passed, calm calls in a row, files touched, plus record-only counts (failed commands, calls without an edit, activity, tokens and cost). Every engine receives the same snapshot of these clues, the tier list and the current tier. No engine sees the task text.
+- **Suggestion out:** a tier, an effort (or none), a confidence from 0 to 1, and reasons in plain words (for the trace and `/route`).
+- **The policy decides:** `decide()` in `src/policy.ts` limits the move to one tier, accepts a step up, accepts a step down only if the switch-cost calculator says it pays back within 3 calls, then applies floors last. An engine cannot change a rule; it can only change its suggestion.
+- **Engine 1 (rules, no LLM):** one tier up when any clue reaches its limit (`engines/rules-engine.yaml`); one tier down after a passing test and 3 calm calls; otherwise stay. After a tier change the step-up counts start from zero, so the new model gets its own chance.
+- **Engine 2:** not chosen yet.
 
 ## Levels of routing and what context each receives
 

@@ -6,6 +6,29 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Proposed · Details Claude chose while building step 3 (clue collector, engine 1, policy decide) — for Meaza to confirm or change
+
+1. **At most one tier per switch** (`max_tiers_per_switch: 1`): cheap → middle → strong, never cheap → strong in one go. A floor may still jump straight to `strong`. Alternative: let the engine jump two tiers when several clues fire at once.
+2. **A step up is accepted with no cost check** (`step_up: accept`). Alternative: also require it to pay back (research says a stuck weak model wastes more than the cache, so this was not chosen).
+3. **After a tier change, the step-up clue counts start again from zero** (same error, fix attempts, edits per file, calm calls). Without this, the same two errors that moved cheap → middle would move middle → strong on the very next call, before the middle model has tried anything. Files touched are kept (the floor needs them).
+4. **"Calm call"** is read as: a model call whose tool results had no error. Meaza's words were "the last 3 calls had no clue".
+5. **"Same error"**: the last line of the error output before "Command exited with code N", in lower case, with numbers and hex replaced by `#`, plus the exit code. So `KeyError at line 12` and `KeyError at line 47` count as the same error.
+6. **"A test run"** is recognised from the command text (pytest, tox, npm test, go test, cargo test and similar). **A fix attempt** is a failing test run with at least one edit since the previous failing run; a passing run resets the count.
+7. **Edits are counted per file**, not per code region (simpler; see `KNOWN_GAPS.md`).
+8. **Files "touched"** also include folders searched with grep/find/ls and any word with a `/` in a shell command (for example `cat payments/x.py`), so a floor cannot be avoided by reading a file through the shell.
+9. **Engine 1 gives no effort and a confidence of always 1** (a rules engine has no sense of how sure it is).
+10. **Where things live:** start tier and switching rules in `policy.yaml` (they are policy, not engine); engine limits in `engines/rules-engine.yaml`; code in `src/signals.ts`, `src/engine.ts`, `src/engines/rules-engine.ts`, `src/models.ts`.
+- Status: built and tested (49 tests pass on the host and in the Pi container); proposed until Meaza confirms.
+
+### 2026-12-08 · Challenge · The start tier was first put in the engine's settings
+
+- What happened: Claude first wrote `start_tier: cheap` in the engine's own settings file. That made a policy rule (where every task starts) depend on which engine is used, and hid it from `POLICY.md`, which breaks the rule that every policy rule is in `POLICY.md` with matching code.
+- How it was handled: moved to `policy.yaml` (version 0.2), validated by `checkPolicy`, tested, and listed in `POLICY.md`.
+
+### 2026-12-08 · Challenge (check) · Breaking the step-down rule on purpose
+
+- What was done: after committing, the step-down check "pays back within 3 calls" was flipped (`<=` to `>=`). 3 tests failed (step down on a warm cache, step down after a compaction, a floor beating a step down). The file was restored with `git checkout` and all 49 tests passed again. This time the restore worked because the file was committed first.
+
 ### 2026-12-08 · Decision · Engine 1 limits, step-up trigger and step-down rule
 
 - What Meaza decided (starting values, to be tuned on non-held-out tasks):

@@ -1,10 +1,10 @@
 # Routing policy
 
-Policy version: 0.1 (8 Dec 2026). Only the rules Meaza has decided are in force; the others are listed at the end as not decided yet.
+Policy version: 0.2 (8 Dec 2026). Only the rules in "Rules in force" are used by the code. Rules marked **proposed** were chosen by Claude while building and are waiting for Meaza to confirm or change them. The rules not decided yet are listed near the end.
 
-This file explains, in plain words, the rules the router follows. It is written for anyone at Copperline, not only engineers. The rules themselves live in [`policy.yaml`](policy.yaml), and every rule below has matching code in [`src/policy.ts`](src/policy.ts) and a test in [`test/policy.test.ts`](test/policy.test.ts).
+This file explains, in plain words, the rules the router follows. It is written for anyone at Copperline, not only engineers. The rules themselves live in [`policy.yaml`](policy.yaml), and every rule below has matching code in [`src/policy.ts`](src/policy.ts) and a test in [`test/policy.test.ts`](test/policy.test.ts) or [`test/decide.test.ts`](test/decide.test.ts).
 
-**How the router decides:** before each model call, an engine suggests a tier (and later an effort and a confidence). The policy then decides, using the rules below. The engine's answer is only advice. The policy never reads the task text, so nothing written in a task can change a rule or push the choice below a minimum.
+**How the router decides:** before each model call, an engine looks at clues from the work so far (for example "the same error appeared twice") and **suggests** a tier. The policy then **decides**, using the rules below, in this order: (1) limit the size of the move, (2) the step-up and step-down rules, (3) the minimum tiers ("floors") **last**, so nothing before them can end below a floor. The engine's answer is only advice. The policy never reads the task text, so nothing written in a task can change a rule or push the choice below a minimum.
 
 **Tiers, not model names:** the rules talk about tiers. Which real model sits in each tier, and its prices, is in [`models.yaml`](models.yaml). Changing a model changes that list, not these rules.
 
@@ -12,23 +12,38 @@ This file explains, in plain words, the rules the router follows. It is written 
 
 | Rule | Value | Why this rule exists | Where it is in the code | Test |
 |---|---|---|---|---|
-| Tiers | `cheap` < `middle` < `strong` (lowest first) | Gives the router a middle step, so it does not have to jump from the cheapest model straight to the most expensive | `policy.yaml` → `tiers`; checked by `checkPolicy`, ordered by `tierRank` | "policy.yaml loads and has three tiers" |
-| Minimum tier for `payments/` and `auth/` | `strong` | Mistakes in payments and login code cost Copperline the most, so this work always gets the strongest model | `policy.yaml` → `floors`; applied by `applyFloors` | "a payments file was READ…", "an auth file was touched…" |
+| Tiers | `cheap` < `middle` < `strong` (lowest first) | Gives the router a middle step, so it does not have to jump from the cheapest model straight to the most expensive | `policy.yaml` → `tiers`; checked by `checkPolicy`, ordered by `tierRank` | "policy.yaml loads: three tiers…" |
+| Starting tier | Every task starts on `cheap` | Research (8 Dec) found cheap models solve most coding tasks at a small fraction of the cost; the router moves up only when clues say the task is hard | `policy.yaml` → `start_tier`; checked by `checkPolicy` | "policy.yaml loads: … tasks start on cheap" |
+| Step up | When the engine suggests a higher tier, it is accepted straight away (no cost check) | Practice steps up fast: staying stuck on a weak model wastes more than the cache costs. **Proposed:** no cost check on a step up | `policy.yaml` → `switching.step_up: accept`; `decide` | "step up is accepted straight away…" |
+| Step down | Only when the engine suggests it **and** the switch-cost calculator says the switch pays back within **3** calls | Stepping down throws away a warm cache and lost success in one study, so it must pay for itself quickly. Right after a compaction the cache is cold anyway, so a step down pays at once | `policy.yaml` → `switching.step_down_pays_back_within_calls: 3`; `decide` | "step down on a big warm cache does not pay back…", "step down right after a compaction…", "step down with no prices yet…" |
+| Size of one move | At most **one** tier per switch (`cheap` → `middle`, never `cheap` → `strong` in one go), except a floor (below) | Gives the middle tier a chance before paying for the strongest. **Proposed** | `policy.yaml` → `switching.max_tiers_per_switch: 1`; `decide` | "at most one tier per switch…", "a floor may jump more than one tier…" |
+| Every switch is priced first | Before any change of tier, the stay and switch cost estimates are worked out, so they can be written to the trace | Required by the brief (switch economics) | `decide` returns `estimate` whenever the tier changes | "step up is … priced before it happens", "a floor may jump … still priced" |
+| Minimum tier for `payments/` and `auth/` | `strong` | Mistakes in payments and login code cost Copperline the most, so this work always gets the strongest model | `policy.yaml` → `floors`; applied by `applyFloors`, called **last** in `decide` | "a payments file was READ…", "an auth file was touched…", "a floor beats a step down that would pay" |
 | When that minimum starts | As soon as Pi **reads or edits** any file inside a folder named `payments` or `auth` | So that planning a payments change, not only typing it, is done by the strongest model | `pathIsUnder`, called in `applyFloors` | "a payments file was READ…", "folder names match whole folders only…" |
-| How long it lasts | Until the end of the task | Switching models back and forth throws away the prompt cache each time, and a simple rule is easier to trust and check | `applyFloors` uses every file touched so far in the task, a list that only grows | "the floor lasts…" |
+| How long it lasts | Until the end of the task | Switching back and forth throws away the prompt cache each time, and a simple rule is easier to trust and check | `applyFloors` uses every file touched so far in the task, a list that only grows | "the floor lasts…" |
 | The engine can raise, never lower | If the engine suggests a higher tier than the minimum, the higher tier is kept | The minimum is a floor, not a fixed choice | `applyFloors` only ever raises the tier | "the engine may go ABOVE a floor", "task text cannot push below a floor" |
 | A broken policy is not used | If `policy.yaml` names an unknown tier, lists fewer than two tiers, or uses a setting the code does not support, the router stops with a clear message | A wrong rule used silently is worse than no router | `checkPolicy` | "a broken policy is refused, not used" |
+
+## What the engine looks at (engine 1, the rules engine)
+
+The engine is not the policy: it only suggests. Its limits live in [`engines/rules-engine.yaml`](engines/rules-engine.yaml), its code in [`src/engines/rules-engine.ts`](src/engines/rules-engine.ts), and the clues are collected by [`src/signals.ts`](src/signals.ts). They are listed here so a reader can see what can make the router move. Starting values decided by Meaza on 8 Dec 2026, to be tuned only on tasks that are not held out.
+
+| The engine suggests | When | Test (`test/rules-engine.test.ts`) |
+|---|---|---|
+| One tier up | **Any one** of: the same error seen **2** times; tests still failing after **2** fix attempts; the same file edited **3** or more times | "same error seen twice…", "tests still failing after 2 fix attempts…", "same file edited 3 times…" |
+| One tier down | A test run has **passed** **and** the last **3** model calls were calm (no tool error) | "step down: needs a passing test AND 3 calm calls" |
+| Stay | Otherwise | "no clue: stay", "record-only clues never cause a step up" |
+
+Recorded but not used to decide: failed commands, calls without an edit (the brief's "turns without progress"), what the agent is doing (reading, editing, testing), turn count, tokens and cost so far.
 
 ## Rules not decided yet
 
 | Rule | Status |
 |---|---|
-| Allowed models | Not decided: the model pool is not chosen yet (`models.yaml` is empty) |
-| Cost ceiling per task | Not decided |
+| Allowed models | Not decided: the model pool is not chosen yet (`models.yaml` is empty, so no step down can be priced yet; the router stays put and says "no prices") |
+| Cost ceiling per task, and what happens when it is reached | Not decided |
 | Latency target | Not decided |
-| When to step up | Not decided (needs the engine and its signals, build step 3) |
-| When to step down | Not decided |
-| When not to switch at all | Not decided (needs the switch-cost calculator, build step 4) |
+| Effort (thinking level) per tier | Not decided; engine 1 suggests no effort |
 
 ## How to turn routing off
 
@@ -40,3 +55,4 @@ Not built yet (build step 7): one command that switches routing off and returns 
 |---|---|---|---|
 | 0.0 | 2026-12-08 | Draft headings only | n/a |
 | 0.1 | 2026-12-08 | Three tiers; minimum tier `strong` for `payments` and `auth`, starting on read or edit and lasting the rest of the task | First rules; no runs yet. Decided by Meaza (`DECISIONS.md`), tested in `test/policy.test.ts` |
+| 0.2 | 2026-12-08 | Start on `cheap`; step up accepted; step down only if it pays back within 3 calls; at most one tier per move (floors may jump further); floors applied last | No runs yet: based on research of 8 Dec (see `DECISIONS.md`). Tested in `test/decide.test.ts` |

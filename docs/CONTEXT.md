@@ -51,7 +51,7 @@ Planning docs (claude.ai): TRP2 Playbook https://claude.ai/artifact/CALrJwPy3rgj
 - WSL networking uses `networkingMode=consomme` because the Windows Host Network Service will not start (see `observations/2026-12-07-wsl-networking.md`). Do not change `.wslconfig` without reason.
 - Docker Desktop was reinstalled after an interrupted update and works; WSL integration for Ubuntu is on. Do not update Docker, WSL, Pi, Harbor or Node this week.
 - git 2.43, Python 3.12.3; Node.js (via nvm), uv and Harbor were installed on 8 Dec. TODO: record exact Node and Harbor versions (`node --version`, `harbor --version`). Newest Harbor on PyPI on 8 Dec was 0.28.0.
-- Pi: 1.8.0 proposed (npm `latest` on 8 Dec; needs Node 22.19+), pending Meaza's confirmation. Pi runs only in the container `dev/pi-sandbox.sh` (from Pi's own `docs/containerization.md`). The image was built and ran `pi --version` → 1.8.0 (Node v24.23.0) in the Claude Code cloud workspace on 8 Dec (`observations/2026-12-08-pi-sandbox-cloud-build.md`); not yet tested on the laptop.
+- Pi: 1.8.0, decided by Meaza on 8 Dec (npm `latest` on 8 Dec; needs Node 22.19+). Pi runs only in the container `dev/pi-sandbox.sh` (from Pi's own `docs/containerization.md`). The image was built and ran `pi --version` → 1.8.0 (Node v24.23.0) in the Claude Code cloud workspace on 8 Dec (`observations/2026-12-08-pi-sandbox-cloud-build.md`); not yet tested on the laptop.
 - The Claude Code cloud workspace can run Docker (start `dockerd` first). Docker Hub may refuse pulls there (429); `mirror.gcr.io` works. Its proxy allows only HTTPS.
 - The GitHub repository is public: anything committed can be read by anyone.
 - No API credits from the program yet; own budget $0. Free tiers are far too small for the final runs (OpenRouter free: 20 requests/minute, 50/day without a purchase). Asked the program for credits and for how to report cost on free tiers.
@@ -76,6 +76,8 @@ Planning docs (claude.ai): TRP2 Playbook https://claude.ai/artifact/CALrJwPy3rgj
 
 **Switch-cost ideas (from the brief's hints, not decided):** switch only if expected savings over the remaining calls beat the one-time cost; prefer cold moments (idle gap longer than the cache lifetime, after compaction, at a sub-task start); prefer changing effort over changing model if logs show effort changes keep the cache; add a cool-down to prevent flip-flopping.
 
+**Build state (8 Dec, evening):** built and tested (49 tests, host and Pi container): policy loader and floors (`src/policy.ts`, `policy.yaml` v0.2), switch-cost calculator (`src/switch-cost.ts`), clue collector (`src/signals.ts`), engine interface and engine 1 rules engine (`src/engine.ts`, `src/engines/rules-engine.ts`, `engines/rules-engine.yaml`), model list loader (`src/models.ts`), and the policy's `decide()` (step up accepted, step down only if it pays back within 3 calls, one tier per move, floors last). Not built yet: trace writer, the Pi hook (nothing is wired into Pi yet), `/route` + receipt + off switch, sub-task routing, engine 2.
+
 ## 8. Facts checked in the Pi and Harbor packages
 
 See `docs/RESEARCH.md` for the full list with file paths. Most important: Pi drops another model's thinking blocks on a switch (checked in code); Pi 1.8.0 has "virtual models" that pick the real model per request; Pi keeps caches warm by default; the docs do not say whether `pi.setModel()` mid-run affects the very next request; Harbor's stock Pi adapter cannot load our plugin and installs Pi `@latest` unless told otherwise.
@@ -87,5 +89,6 @@ See `docs/RESEARCH.md` for the full list with file paths. Most important: Pi dro
 - How the plugin gets loaded in a Harbor run (custom Harbor agent or Pi auto-discovery).
 - Model pool (at least 2 models, at least 2 providers, priciest at least 3x the cheapest per token), depending on what credits arrive.
 - Engine 2 (Jev, trained model, or second rules engine).
-- Which clues decide vs only get logged; thresholds; cost ceiling; latency target; policy file format.
+- Decided 8 Dec: start on cheap, clue table, engine 1 limits, step-up and step-down rules (`DECISIONS.md`). Still open: cost ceiling and what happens when it is reached; latency target; effort per tier; trace record fields and timing; the step-3 details Claude proposed (`DECISIONS.md`).
+- Housekeeping (asked 8 Dec, not answered): remove the non-deliverable docs already pushed (`docs/BUILD_PLAN.md`, `docs/REQUIREMENTS.md`, `docs/RESEARCH.md`, `docs/research/`) and keep plans in an artifact? Keep `DECISIONS.md` in the repo?
 - Interim scenarios: which ones and how many (ideas: warm-session switch multiplies cost; router flip-flops; sub-task spec misses context; injected ticket text pushes toward a cheaper model; compaction silently resets the cache; model switch takes effect a call late; reported usage does not match the price sheet). Added 8 Dec from the package research (`docs/RESEARCH.md`), not chosen: Pi's default cache warming keeps a cache warm and adds cost nobody tracks (P10); Harbor installs a newer Pi than the pinned one because no version was passed (H1).
