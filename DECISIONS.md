@@ -6,6 +6,16 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · Engine 1 limits, step-up trigger and step-down rule
+
+- What Meaza decided (starting values, to be tuned on non-held-out tasks):
+  1. The brief's other clues, **failed command** and **turns without progress**, are **recorded only** (they do not decide).
+  2. Limits: **same error seen 2 times**; **tests still failing after 2 fix attempts**; **same file edited 3 or more times**.
+  3. Step up one tier when **any one** of these clues reaches its limit.
+  4. Step down one tier only when **a test run has passed**, **and** the last **3 calls** had no clue, **and** the switch-cost calculator says the switch **pays back within 3 calls** (a compaction makes the cache cold, which makes this true at once).
+- Why: research of 8 Dec (practice steps up fast and down slowly; cheap retries rescue some failures, so the cheap model gets one real retry first; stepping down cost success in one study, so it is gated by evidence and cost).
+- Status: decided.
+
 ### 2026-12-08 · Decision · Engine 1 starts on cheap; which clues decide and which are only recorded
 
 - Evidence used: research on 8 Dec (given in chat; sources: arXiv 2611.08285, 2607.00053, 2610.15993, 2607.19338; LiteLLM/NVIDIA Switchyard blog 6 Nov 2026; GMI Cloud blog 16 Sep 2026; pleaseai/shunt PR 546). Main points: no study gives tested thresholds for this setup; cheap models solved most SWE tasks at a small fraction of the cost; run signals added little beyond issue difficulty in the largest study; practice steps up fast and down slowly.
