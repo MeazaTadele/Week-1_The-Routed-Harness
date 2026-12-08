@@ -55,7 +55,7 @@ Planning docs (claude.ai): TRP2 Playbook https://claude.ai/artifact/CALrJwPy3rgj
 - The Claude Code cloud workspace can run Docker (start `dockerd` first). Docker Hub may refuse pulls there (429); `mirror.gcr.io` works. Its proxy allows only HTTPS.
 - The GitHub repository is public: anything committed can be read by anyone.
 - No API credits from the program yet; own budget $0. Free tiers are far too small for the final runs (OpenRouter free: 20 requests/minute, 50/day without a purchase). Asked the program for credits and for how to report cost on free tiers.
-- Sim Hours: the program said it would share a Sim Hours MCP connection and an "authoring skill" for worldlets (small simulated worlds) and scenarios; not received yet as of 8 Dec morning.
+- Sim Hours (8 Dec, afternoon): the authoring MCP endpoint is `https://swan.10academy.org/api/mcp/author` (Sim Hours → Connect). It is reachable from the Claude Code cloud workspace. A Sim Hours **personal access token** only reaches your own agents (the server answers "this token reaches your own agents only"; tools: agent_register, my_agents, run_atif…), so it cannot author. Authoring needs the browser sign-in (OAuth, scopes `content.read`, `content.author`, `ask.use`). Meaza chose the standard way on the Sim Hours site: add it as a claude.ai custom connector (Settings → Connectors → Add custom connector) and start a new Claude Code session so it loads. The server's own instructions: read with content_list / world_list / content_get; draft with content_validate, then content_create_draft or content_new_version (a scenario's sealed half goes in, only its hash comes back); submit with content_submit; admission_run is a long job (job_status); guides as resources swan://guides/authoring and swan://guides/swanscript; prompts create-world, create-scenario.
 - Claude Pro does not include API access, so Claude models can help build code (Claude Code) but cannot be in the router's model pool unless API credits exist.
 
 ## 7. Design understanding so far (nothing decided yet unless marked)
@@ -82,7 +82,13 @@ Planning docs (claude.ai): TRP2 Playbook https://claude.ai/artifact/CALrJwPy3rgj
 
 See `docs/RESEARCH.md` for the full list with file paths. Most important: Pi drops another model's thinking blocks on a switch (checked in code); Pi 1.8.0 has "virtual models" that pick the real model per request; Pi keeps caches warm by default; the docs do not say whether `pi.setModel()` mid-run affects the very next request; Harbor's stock Pi adapter cannot load our plugin and installs Pi `@latest` unless told otherwise.
 
-## 9. Open decisions for Meaza
+## 9. Where we are and what is next (8 Dec, afternoon)
+
+- **Focus now: the interim (due Wed 9 Dec, 20:00 UTC).** Meaza will share a walkthrough video with her teacher; understand it, explain it to her, then draft the world, at least 3 scenarios (public half, sealed half, at least one decoy each, sources in `interim/SOURCES.md`) and `PREDICTIONS.md`. One scenario can rest on behaviour observed ourselves: Pi drops earlier thinking on a model switch (`observations/2026-12-08-switch-test.md`), which the Realism rubric asks for at 5.
+- **Plugin paused** after the effort ladder (policy v0.4, 62 tests). Open plugin questions for Meaza: trace record fields (Claude proposed a list); side calls such as compaction summaries (current step recommended); retry after a provider error (same step recommended); which list price to use for cost on free tiers (the provider actually called recommended); the 17 proposed details in `DECISIONS.md`.
+- **Housekeeping, still unanswered:** remove the non-deliverable docs already pushed (`docs/BUILD_PLAN.md`, `docs/REQUIREMENTS.md`, `docs/RESEARCH.md`, `docs/research/`)? keep `DECISIONS.md` in the repo? Meaza asked on 8 Dec to push only deliverables; plans go in artifacts or chat.
+
+## 10. Open decisions for Meaza
 
 - Record Harbor and Node versions on the laptop. (Decided on 8 Dec: Pi 1.8.0, YAML policy file, Node's test runner, tiers in the policy with a separate model list, `yaml` 2.9.0.)
 - How the plugin gets loaded in a Harbor run (custom Harbor agent or Pi auto-discovery).
