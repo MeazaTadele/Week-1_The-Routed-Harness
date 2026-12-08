@@ -2,7 +2,7 @@
 
 Read this together with `CLAUDE.md` (rules) and `docs/brief/` (the original brief, interim and final rubrics, the TRP2 curriculum, and the Lumen challenge rubric). This file is a summary; where it and the brief disagree, the brief wins.
 
-Also: `docs/REQUIREMENTS.md` (every requirement with its status, the optional choices, and possible extras), `docs/RESEARCH.md` (facts checked in the Pi and Harbor packages, with sources), and `docs/brief/references-with-links.md` (the brief's and curriculum's reference lists with their links).
+Also: `docs/REQUIREMENTS.md` (every requirement with its status, the optional choices, and possible extras), `docs/RESEARCH.md` (facts checked in the Pi and Harbor packages, with sources), `docs/research/engine-rules-research.md` (research on start tier, step-up signals and step-down rules, 8 Dec), and `docs/brief/references-with-links.md` (the brief's and curriculum's reference lists with their links).
 
 ## 1. The challenge in plain English
 
