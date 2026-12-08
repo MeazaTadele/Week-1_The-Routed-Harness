@@ -6,6 +6,26 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · Which clues the clue collector should collect (decided, not built)
+
+- **Why this came up:** Meaza felt each layer was built quickly from the brief's suggestions and asked for in-depth research, layer by layer, starting with the clue collector. Plan agreed (option B): decide designs before the interim, write code from Thursday.
+- **Research (8 Dec; most sources are 2026 preprints and correlational; some numbers were read from summaries of later sections, marked "summary"):**
+  - Repetition marks struggling agents: OpenHands' stuck detector (on by default) flags the same action and result 4 times, the same call returning the same error 3-4 times, A-B-A-B for 6 rounds, 3 replies with no action (source code, last 20 events). Bouzenia & Pradel (ASE 2025, 120 runs): repetition "several times higher" in failing runs; repeated fix-test cycles and edits without testing in failing runs (summary).
+  - Test results are the most direct progress signal: validation share correlates with success across 19 agents (rho +0.50, summary) in "Beyond Resolution Rates" (arXiv 2604.02547); "Agentic Routing" (arXiv 2607.11399) uses verifier results, tool failures, context pressure, recovery status and route history as router inputs.
+  - Run length is confounded: failed runs are longer within each agent, but on the same task successful runs were longer (44.0 vs 39.6 steps, summary). Length signals a hard task, not a failing agent.
+  - A running total of trouble predicted cheap-model failure better than the latest value (AUC 0.774 vs 0.691, simulator, summary) in TACIT-Switch (arXiv 2608.27911); no single signal was essential.
+  - Step type was AgentRouter's most important feature (-12.3 accuracy points when removed; arXiv 2609.22951, read in full), but on short, mostly non-coding runs, without cache costs.
+  - Cost side: TurnCost (arXiv 2610.15093): 98.6% of input tokens served from cache in 600 coding-agent runs on SWE-rebench tasks; a switch pays only if enough turns remain. Relay-Router (arXiv 2612.10269): switch early, once, one way.
+  - Anti-flapping: practitioner guides (no data) suggest a cooldown; GMI's router uses dwell time and a switch-count limit.
+  - Pi 1.8.0 gives a plugin: tool calls with inputs, tool results with an error flag (a non-zero shell exit is an error), assistant usage, turn index, context usage (`ctx.getContextUsage()`), compaction, provider HTTP status (`after_provider_response`). It does not give token-level confidence.
+- **Options laid out by Claude:** 12 candidate clues (A-L) in three groups. Meaza asked for Claude's view; **Meaza agreed with Claude's recommendation:**
+  - **Add (must):** A exact repeats (same tool, same input, same result); C test progress (fewer or more failing tests than the previous run); D edits since the last test run; F tool calls that failed to apply (for example Pi's edit tool not finding the text); I route history (number of switches, requests since the last switch); L provider errors (429, 5xx) counted apart from task trouble.
+  - **Add (should):** G current activity (exploring, editing, testing, planning); H context window fullness; K turn number, properly.
+  - **Keep, marked weakest:** edits to one file (3+), to be judged on our traces.
+  - **Skip for now:** B A-B-A-B back-and-forth; E an edit broke the code; J running total of trouble (an engine decision, revisit with the engines).
+- **Limits:** no study shows these clues work for routing Pi on SWE-rebench; thresholds from other agents are not ours; each clue alone is weak. Whether a clue helps is to be checked on our own traces from non-held-out tasks only.
+- Status: decided, **not built** (Meaza: "note it, don't build it yet").
+
 ### 2026-12-08 · Input · Instructor walkthrough of Sim Hours worlds and scenarios (Yabebal, 8 Dec, video shared by Meaza)
 
 - **What was shown:** an example Copperline world (Pi 1.8.0 + a `copperline-route` plugin): 19 components (18 built-in units, 1 composed `software/feature-flag-service` as the route-rollout flag), 19 connectors, teams such as platform-infra, devex, dev-productivity and finops. Each unit offers a list of fault hooks (tags such as `renamed-field-read-as-default`, `rate-limit-per-process`, `retry-storm`); the world plants none, a scenario plants one.
