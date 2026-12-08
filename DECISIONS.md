@@ -6,6 +6,13 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Challenge · Import & check does not read our kind of world file
+
+- What happened: the world draft (`interim/world/world.yaml`) passes Sim Hours' world check (`world_validate`: ok, can be stored). But "Import & check" (`scenario_check`), the loader the brief names, rejected the same file: it only reads the older world format, built from the 20 built-in blocks (chat, service, external API, dashboard and so on). Our world uses four shared "software" components (task runner, model router, LLM provider, usage meter), and the project rules say a software world must use at least one of them. A test showed the older format cannot name a shared component (`unknown kind component`).
+- What we think this means (inference, not confirmed by Sim Hours docs): a world built from shared components has to be stored in Sim Hours first (as a draft); scenarios then point at the stored world by its id and version, and Import & check is run on the scenario files. The project page also says "your first world draft becomes this project's world".
+- Blocked on: saving the world draft in Sim Hours needs Meaza's go-ahead (her rule: nothing is saved in Sim Hours until she has seen and chosen the draft). Also, at the time of writing, Import & check answered "an admission is already running; try again shortly" three times in a row.
+- Status: open.
+
 ### 2026-12-08 · Decision · Interim incidents (chosen by Claude at Meaza's request)
 
 - What: Meaza asked Claude to choose ("choose yourself for me"). Chosen, for the interim scenarios:
