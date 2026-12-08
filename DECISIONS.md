@@ -6,13 +6,18 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
-### 2026-12-08 · Decision · Core design: keep v0.4 (start cheap, climb)
+### 2026-12-08 · Decision · Core design: strong lead, cheap helpers (option b; first chose a, then changed)
 
-- What Meaza decided (8 Dec, evening): option (a) of the paused redesign: keep policy v0.4, which starts each task on the cheap tier and climbs (effort first, then model) when the session shows trouble. Options (b) "strong lead, cheap helpers" and (c) "build both and compare" were not chosen.
-- Why (evidence): in the model-choice test the cheap model (Lightning) was the only one to pass a task, and the strong model (Ultra) cost about 6 to 30 times more per task without doing better (`observations/2026-12-08-model-choice-test.md`; three tasks, one run each, so weak evidence). All three Nemotrons keep the cache when effort changes, so climbing by effort first costs no cache miss on this pool. v0.4 is already built and tested, with the interim due 9 Dec and the final 12 Dec.
-- Trade-off accepted: v0.4 changes model inside a warm conversation, which the AWS "Handoff Tax" study found cost more and solved less than the strong model alone (Claude models, not ours). Already in `KNOWN_GAPS.md`.
-- Open, raised by Claude when Meaza said "no helper": the brief requires a second level of routing, "sub-tasks handed to a fresh context with a written spec" (brief line 43), and the Context integrity row (10%) is graded on sub-task specs in the traces. Without a helper that requirement is not met, and Gemini (the second provider) has no role. Smallest option offered: one kind of sub-task handed to a helper on Lightning or Gemini, with a short written spec and no restarts (the helper mechanism was tested on 8 Dec, `observations/2026-12-08-helper-test.md`). Waiting for Meaza.
-- Status: (a) decided; the helper question is open.
+- What Meaza decided (8 Dec, evening): option (b) of the redesign. The lead conversation runs on the strong tier (Ultra) at configuration A's effort. Sub-tasks go to helpers: a fresh context with a written spec, starting on the cheap tier, restarted fresh one tier up when stuck. Model changes happen only where the cache is empty anyway. She first chose (a), keep v0.4, then changed her mind the same evening.
+- Why (evidence): the AWS "Handoff Tax" study (arXiv 2608.24358, Claude models) found that moving a cheap model's whole conversation to the strong model cost more and solved less than the strong model alone, while a fresh restart on the strong model did not. Design (b) never moves a warm conversation to another model. It also covers the brief's second level of routing (sub-tasks with a written spec, brief line 43) and gives Gemini, the second provider, a role. The helper mechanism (spawn, stop, fresh restart one tier up) worked in Pi on 8 Dec (`observations/2026-12-08-helper-test.md`).
+- Trade-offs accepted: (b) is not built yet (helpers, specs, restarts), with the final due 12 Dec. In the model-choice test the strong model (Ultra) cost about 6 to 30 times more per task than the cheap one and did not do better (three tasks, one run each, weak evidence). The lead is the same as configuration A, so Best can only save money through the helpers and any hand-down; if the lead hands little work to helpers, Best costs about the same as A.
+- Follow-up details, decided by Meaza the same evening (each was Claude's recommendation):
+  - G2: the lead runs at **medium** effort, the same as configuration A, so Best and A differ only in routing.
+  - G3: the lead may **hand down once, at a cold moment** (cache empty anyway: after a compaction or a long pause), never in a warm conversation.
+  - G4: a stuck helper gets **up to 2 fresh restarts**.
+  - Q1: a restarted helper **climbs one step at a time**: cheap (Lightning), then middle (Super), then strong (Ultra).
+- Still open: where Gemini Flash-Lite sits among the helper steps; which sub-tasks the lead hands to helpers and what a spec holds; what "stuck" means for a helper; how this design is written into POLICY.md (which still describes v0.4) and the code, keeping hard rule 4 (every rule in POLICY.md has matching code).
+- Status: decided.
 
 ### 2026-12-08 · Decision · The model pool and the price list
 
@@ -48,7 +53,7 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
   - Pi documentation: returning the failed step on a retry keeps the cache; Pi retries 3 times by itself.
 - **Options laid out (not chosen):** P1 start cheap and climb (today) / start strong and hand down once / engine 2 picks the start; P2 cost limit: none / soft limit in code / hard stop / hard stop that hands in the work; P3 latency target: record only / set one; P4 allowed models: decide with the model pool; P5 retry: same step / switch on overload; P6 cost check on a step up. Claude also proposed a whole design: the lead conversation on the strong model at configuration A's effort, helpers (level 2 sub-tasks) starting cheap and restarted fresh one tier up when stuck, and model changes only when the cache is empty anyway (G1-G4).
 - **Comparison (Claude's view, not measured):** the new design is better supported by the research and covers the required second level; it is not built, has more moving parts, and its savings depend on how much work the lead hands to helpers. Suggested option: keep v0.4 and the new design as two policy versions and compare them on tuning tasks (never held-out ones), if time and money allow.
-- **Status:** closed 8 Dec evening: Meaza chose option (a), keep v0.4 (see the entry above).
+- **Status:** closed 8 Dec evening: Meaza chose option (b), strong lead with cheap helpers (see the entry above).
 
 ### 2026-12-08 · Decision · What engine 2 is, when it decides, and how it resists text tricks (decided, not built)
 
