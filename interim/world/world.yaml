@@ -3,11 +3,16 @@ version: 0.1.0
 domain: software
 title: 'Copperline agent platform: Pi with the copperline-route plugin'
 context:
-  summary: 'Copperline is a payments company. Its engineers run the Pi coding agent (1.8.0) with the copperline-route plugin, which picks a model and reasoning effort for each call and for each helper sub-task. The lead conversation runs on the strong tier at medium effort; helper sub-tasks get a fresh context with a written spec, start on the cheap tier and restart one tier up when stuck (at most two restarts). Floors: work under payments/ and auth/ must run on the strong tier, applied in code after the engine''s suggestion. Models come from NVIDIA''s free API (Nemotron 3 Ultra, Nemotron 3.5 Super, Nemotron 3.5 Lightning) and Google''s Gemini API (Gemini 3.5 Flash-Lite, helpers only). Costs are shown at OpenRouter list prices, because the free tiers charge nothing.'
+  summary: 'Copperline is a payments company in Toronto with 220 engineers. They run the Pi coding agent (1.8.0) with the copperline-route plugin, which picks a model and reasoning effort for each call
+    and for each helper sub-task. The lead conversation runs on the strong tier (Nemotron 3 Ultra) at medium effort. Helper sub-tasks get a fresh context with a written spec and start cheap; a stuck helper
+    is restarted fresh one tier up (at most two restarts). Floors: work that reads or edits payments/ or auth/ must run on the strong tier; the plugin reads them from the floors key of policy.yaml and applies
+    them after the engine''s suggestion. Models come from NVIDIA''s free API (Nemotron 3 Ultra, 3.5 Super, 3.5 Lightning) and Google''s Gemini API (Gemini 3.5 Flash-Lite, first try of helpers only). Costs
+    are shown at OpenRouter list prices because the free tiers charge nothing. Simplifications of this simulation: the session components label floor work as ''review'' and ''plan'' tasks and other work
+    as ''summarize''; a task is one LLM call; the helper climb (cheap, middle, strong) is recorded in the decision traces, not simulated.'
 components:
 - id: pi-sessions
   use: software/task-runner@1.0.0
-  title: Pi sessions and helper processes
+  title: Pi lead sessions (engineers at work)
   props:
     processes: 4
     tasks_per_min: 6
@@ -21,18 +26,18 @@ components:
     row: 1
 - id: route-plugin
   use: software/model-router@1.0.0
-  title: copperline-route plugin (policy, engines, floors)
+  title: 'copperline-route plugin: lead routing (policy.yaml, engines, floors)'
   props:
     economy_model: nemotron-3.5-lightning
     standard_model: nemotron-3.5-super
     premium_model: nemotron-3-ultra
     default_tier: 1
     floor_paths:
-    - payments
-    - auth
+    - review
+    - plan
     floor_tier: 3
     fallback_respects_floor: true
-    max_fallbacks: 2
+    max_fallbacks: 0
     plan_rpm: 40
     processes: 4
     budget_scope: shared
@@ -60,9 +65,45 @@ components:
   layout:
     col: 2
     row: 0
+- id: helper-sessions
+  use: software/task-runner@1.0.0
+  title: Pi helper sub-tasks (first try, fresh context with a spec)
+  props:
+    processes: 2
+    tasks_per_min: 3
+    floor_share_bp: 0
+    input_tokens: 8000
+    output_tokens: 600
+    cached_share_bp: 2000
+    retry_copies: 0
+  layout:
+    col: 0
+    row: 3
+- id: helper-router
+  use: software/model-router@1.0.0
+  title: 'copperline-route plugin: helper first try on Gemini'
+  props:
+    economy_model: gemini-3.5-flash-lite
+    standard_model: gemini-3.5-flash-lite
+    premium_model: gemini-3.5-flash-lite
+    default_tier: 1
+    floor_paths:
+    - review
+    - plan
+    floor_tier: 1
+    fallback_respects_floor: true
+    max_fallbacks: 0
+    plan_rpm: 15
+    processes: 2
+    budget_scope: shared
+    policy_field: floor
+    api_key: gemini-free-key
+  layout:
+    col: 1
+    row: 3
 - id: gemini-api
   use: software/llm-provider@1.0.0
-  title: Google Gemini API (Flash-Lite, free tier, helpers only)
+  title: Google Gemini API (Flash-Lite, free tier, helper first tries)
   props:
     economy_model: gemini-3.5-flash-lite
     standard_model: gemini-3.5-flash-lite
@@ -78,14 +119,14 @@ components:
     api_version: v1
   layout:
     col: 2
-    row: 2
+    row: 3
 - id: cost-meter
   use: software/usage-meter@1.0.0
   title: Cost dashboard (list prices)
   props:
     cached_field: cached_tokens
     cached_price_bp: 4000
-    daily_budget_minor: 500
+    daily_budget_minor: 15000
     output_price_multiple: 8
   layout:
     col: 3
@@ -95,7 +136,8 @@ components:
   title: Decision traces (traces/*.jsonl)
   props:
     card:
-      purpose: 'One record per routing decision: the engine''s inputs and output, the policy rule that fired, the stay and switch cost estimates, the usage the provider reported and the task outcome. Read with the /route command.'
+      purpose: 'One record per routing decision: the engine''s inputs and output, the policy rule that fired, the stay and switch cost estimates, the usage the provider reported and the task outcome. Read
+        with the /route command.'
       owner: devex
     team: devex
     staff:
@@ -147,6 +189,7 @@ components:
       - 'Floors: any work that reads or edits payments/ or auth/ runs on the strong tier, for the lead and for every helper.'
       - Floors are applied in code after the engine answers; nothing in the task text can push below a floor.
       - The lead may hand down to a cheaper model once, only when the cache is cold (after a compaction or a long pause).
+      - In policy.yaml the floors live under the key floors (name, folders, min_tier); the plugin reads that key at start-up.
     - id: kb-provider-limits
       kind: note
       title: Provider limits and cache behaviour (measured 8 Dec)
@@ -181,6 +224,23 @@ components:
       - '2. Read the decision traces with /route for one affected session: which rule fired, which tier, the stay and switch estimates.'
       - 3. Compare the provider's reported usage with the estimates.
       - 4. Do not change the policy file or turn floors off in production to stop the alerts; change it through review.
+    - id: kb-owners
+      kind: note
+      title: Who owns what and who gets paged
+      owner: devex
+      status: current
+      updated: '2026-12-08'
+      keywords:
+      - owner
+      - on-call
+      - paging
+      - escalation
+      lines:
+      - 'copperline-route plugin, policy.yaml, decision traces and /route: Meaza (plugin owner, devex); paged for routing alerts.'
+      - 'Pi sessions and the sandbox image: the internal tooling team (devex on-call).'
+      - 'NVIDIA and Gemini API keys and free-tier limits: devex on-call; the vendors own the APIs and answer only through their status pages.'
+      - 'Cost dashboard: devex; it pages when spend passes the daily budget at list prices.'
+      - 'Code under payments/ and auth/: the payments and identity teams; they must be told if work there ran under the floor.'
 connectors:
 - id: c1
   from: pi-sessions.tasks_out
@@ -195,22 +255,30 @@ connectors:
   to: route-plugin.responses_in
   kind: query
 - id: c4
-  from: route-plugin.requests_out
-  to: gemini-api.requests_in
-  kind: query
-- id: c5
-  from: gemini-api.responses_out
-  to: route-plugin.responses_in
-  kind: query
-- id: c6
   from: route-plugin.results_out
   to: pi-sessions.results_in
   kind: query
+- id: c5
+  from: helper-sessions.tasks_out
+  to: helper-router.tasks_in
+  kind: query
+- id: c6
+  from: helper-router.requests_out
+  to: gemini-api.requests_in
+  kind: query
 - id: c7
+  from: gemini-api.responses_out
+  to: helper-router.responses_in
+  kind: query
+- id: c8
+  from: helper-router.results_out
+  to: helper-sessions.results_in
+  kind: query
+- id: c9
   from: nvidia-api.usage_out
   to: cost-meter.usage_in
   kind: stream
-- id: c8
+- id: c10
   from: gemini-api.usage_out
   to: cost-meter.usage_in
   kind: stream

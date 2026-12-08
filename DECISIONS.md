@@ -13,6 +13,9 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 - Blocked on: saving the world draft in Sim Hours needs Meaza's go-ahead (her rule: nothing is saved in Sim Hours until she has seen and chosen the draft). Also, at the time of writing, Import & check answered "an admission is already running; try again shortly" three times in a row.
 - Status: open.
 
+- Update, same evening: Sim Hours can simulate the unsaved world (`world_simulate`, saves nothing). The simulation found two bugs in the first draft, now fixed in `interim/world/world.yaml`: (1) the plugin was wired to both providers from one output, so every request went to NVIDIA *and* Gemini and Gemini refused them even on a healthy day (342 refusals in 20 healthy minutes); now lead sessions go plugin → NVIDIA, and helper first tries go through a separate helper path to Gemini; (2) the simulated sessions label sensitive work "review" and "plan", not "payments"/"auth", so the floor never matched; the world now uses those labels and says in its summary that they stand for work under payments/ and auth/. After the fix a healthy simulated day shows no errors and 40 of 40 floor tasks on the strong model. The daily cost budget was also raised from 500 to 15,000 cents, because the healthy world spent 68 cents in 10 minutes.
+- Import & check kept answering "an admission is already running" for over 40 minutes, so the scenario file format could not be learned from its messages yet.
+
 ### 2026-12-08 · Decision · Interim incidents (chosen by Claude at Meaza's request)
 
 - What: Meaza asked Claude to choose ("choose yourself for me"). Chosen, for the interim scenarios:
