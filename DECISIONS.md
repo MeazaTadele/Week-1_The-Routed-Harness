@@ -27,6 +27,8 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
   - G4: a stuck helper gets **up to 2 fresh restarts**.
   - Q1: a restarted helper **climbs one step at a time**: cheap (Lightning), then middle (Super), then strong (Ultra).
 - Still open: where Gemini Flash-Lite sits among the helper steps; which sub-tasks the lead hands to helpers and what a spec holds; what "stuck" means for a helper; how this design is written into POLICY.md (which still describes v0.4) and the code, keeping hard rule 4 (every rule in POLICY.md has matching code).
+- Confirmed later the same evening: Meaza asked what the helper is and said she did not want it; Claude explained that the helper is the core of option (b) and the brief's required second level of routing (line 43). She chose to keep it ("if it was in the brief ok keep it").
+- World choices for the interim, Claude's recommendations, accepted when Meaza said to continue: the world uses the real pool (NVIDIA and Google), describes design (b) as decided, and has no gateway between Pi and the providers.
 - Status: decided.
 
 ### 2026-12-08 · Decision · The model pool and the price list
