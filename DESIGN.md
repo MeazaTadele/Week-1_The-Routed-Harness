@@ -12,6 +12,7 @@ Code: `src/engine.ts` (the shared interface), `src/signals.ts` (clues), `src/eng
 - **The policy decides:** `decide()` in `src/policy.ts` moves at most one ladder step, accepts a step up, accepts a step down (effort or model) only if the cost estimate says it pays back within 3 calls, then applies floors last. An engine cannot change a rule; it can only change its suggestion.
 - **Steps, not just tiers:** a step is a tier and an effort (`cheap:low`). The policy's ladder (`cheap:low → cheap:high → middle:low → … → strong:high`) puts effort before model. Engines receive the ladder and the current step.
 - **Engine 1 (rules, no LLM):** the next step up when any clue reaches its limit (`engines/rules-engine.yaml`); the next step down after a passing test and 3 calm calls; otherwise stay. After any change of step the step-up counts start from zero, so the new setting gets its own chance.
+- **Engine 1, redesign decided 8 Dec, not built (see `DECISIONS.md`):** clues add points (threshold 2) instead of "any one clue"; the total is halved, not reset, after a step change; stepping down needs 5 requests on the step, no trouble points since the change, and is no longer allowed once a task has gone back up after a step down. Confidence stays 1 (a known gap).
 - **Engine 2 (decided, tentative, not built):** a semantic router: embed the task with a small embedding model inside the container, compare it by cosine similarity with tagged example tasks (from non-held-out tasks only), and apply one rule per category.
 
 ## Levels of routing and what context each receives

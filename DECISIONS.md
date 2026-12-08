@@ -6,6 +6,26 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · How engine 1 (rules) should decide (decided, not built)
+
+- **Research (8 Dec; 2026 preprints unless stated; some numbers from summaries of later sections):**
+  - SWE-Router (arXiv 2607.00053, ICML 2026 workshop, SWE-bench, mini-SWE-agent): a cheap model runs 1-4 turns, then a trained scorer decides whether to hand over; this beat task-text-only routing by +12 to +15 points (Route-AUC), though text-only won on one other task set. On escalation the strong model restarts from the original prompt; one-way.
+  - Systems that switch once and one way: TACIT-Switch (2608.27911), Relay-Router (2612.10269), AgentBaton (2610.35959, "frequent switching risks accumulating trajectory errors"). Gateway practice and control theory: hysteresis (stepping back down harder than stepping up) and a minimum time on a setting.
+  - A running total of trouble beat the latest value (TACIT-Switch, simulator).
+  - Asking the model to hand off is unreliable (AgentBaton: one model handed off on 0 of 113 tasks, another on 113 of 113).
+  - Not every error justifies a stronger model (practitioner guides, no data).
+  - None of these papers tested simple rules like ours: there is no direct evidence for or against them.
+- **Meaza's choices (options and Claude's recommendations were laid out; she chose):**
+  - **D1 points (b):** each clue adds points; step up when the total reaches a threshold. Starting values, all guesses to tune on non-held-out tasks: exact repeat 2, same error again 1, failed fix 1, tool call failed to apply 0.5, same file edited 3+ times 0.5, provider errors 0; threshold 2.
+  - **D2 halve, do not reset (c):** after a step change the total is halved, not set to zero.
+  - **D3 minor errors count less (b):** built into D1's points (weak evidence: practitioner advice only).
+  - **D4 anti-flapping (b):** stay at least 5 requests on a step before stepping down; once a task has had to go back up after a step down, no more stepping down in that task.
+  - **D5 stepping down (b):** last test run passed, 3 calm requests, the minimum stay from D4, and no trouble points since the last change; the policy still checks that it pays back within 3 requests.
+  - **D6 confidence (a):** stays at 1, recorded as a gap. The brief (line 40) requires the engine to give a confidence; engine 1 gives one, but a constant. Claude recommended (b) (strength of evidence from the points); Meaza chose (a).
+- **Raised for the policy, not decided:** Relay-Router and AgentBaton start on the strong model and hand down once (about 42% and 66% savings reported), because an early switch rewrites a short cache while climbing late rewrites a long one. This questions `start_tier: cheap`; to be discussed with the policy.
+- **Effect on predictions:** D4 lowers how often the router switches, so incidents that depend on switching (cache loss after a switch) become less likely.
+- Status: decided, **not built**.
+
 ### 2026-12-08 · Decision · Which clues the clue collector should collect (decided, not built)
 
 - **Why this came up:** Meaza felt each layer was built quickly from the brief's suggestions and asked for in-depth research, layer by layer, starting with the clue collector. Plan agreed (option B): decide designs before the interim, write code from Thursday.
