@@ -76,7 +76,7 @@ Planning docs (claude.ai): TRP2 Playbook https://claude.ai/artifact/CALrJwPy3rgj
 
 **Switch-cost ideas (from the brief's hints, not decided):** switch only if expected savings over the remaining calls beat the one-time cost; prefer cold moments (idle gap longer than the cache lifetime, after compaction, at a sub-task start); prefer changing effort over changing model if logs show effort changes keep the cache; add a cool-down to prevent flip-flopping.
 
-**Build state (8 Dec, evening):** built and tested (49 tests, host and Pi container): policy loader and floors (`src/policy.ts`, `policy.yaml` v0.2), switch-cost calculator (`src/switch-cost.ts`), clue collector (`src/signals.ts`), engine interface and engine 1 rules engine (`src/engine.ts`, `src/engines/rules-engine.ts`, `engines/rules-engine.yaml`), model list loader (`src/models.ts`), and the policy's `decide()` (step up accepted, step down only if it pays back within 3 calls, one tier per move, floors last). Not built yet: trace writer, the Pi hook (nothing is wired into Pi yet), `/route` + receipt + off switch, sub-task routing, engine 2.
+**Build state (8 Dec, evening):** built and tested (62 tests, host and Pi container): policy loader, ladder and floors (`src/policy.ts`, `policy.yaml` v0.4: effort `low` then `high` in each tier, effort before model, one step per move, floors last, allowed-models rule with no values yet), switch-cost calculator including effort changes (`src/switch-cost.ts`), clue collector (`src/signals.ts`), engine interface and engine 1 rules engine, model profiles (`src/models.ts`, `models.yaml` empty). Switch test done (`dev/switch-test/`, `observations/2026-12-08-switch-test.md`): a change takes effect at that very call. Decided, not built: hook = Pi virtual model; trace = two records per call; engine 2 = semantic router with a small embedding model in the container. Not built yet: trace writer, the real plugin in Pi, `/route` + receipt + off switch, sub-task routing, engine 2.
 
 ## 8. Facts checked in the Pi and Harbor packages
 
@@ -85,7 +85,6 @@ See `docs/RESEARCH.md` for the full list with file paths. Most important: Pi dro
 ## 9. Open decisions for Meaza
 
 - Record Harbor and Node versions on the laptop. (Decided on 8 Dec: Pi 1.8.0, YAML policy file, Node's test runner, tiers in the policy with a separate model list, `yaml` 2.9.0.)
-- How the plugin hooks into Pi: `pi.setModel()` or a virtual model (`DECISIONS.md`).
 - How the plugin gets loaded in a Harbor run (custom Harbor agent or Pi auto-discovery).
 - Model pool (at least 2 models, at least 2 providers, priciest at least 3x the cheapest per token), depending on what credits arrive.
 - Engine 2 (Jev, trained model, or second rules engine).

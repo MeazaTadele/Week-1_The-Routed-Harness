@@ -9,8 +9,9 @@ Code: `src/engine.ts` (the shared interface), `src/signals.ts` (clues), `src/eng
 - **Clues in:** a clue collector listens to Pi's events (a tool starts, a tool finishes, a model call finishes, a compaction) and keeps counts: the same error seen N times, failed fix attempts, the most edits to one file, whether the last test run passed, calm calls in a row, files touched, plus record-only counts (failed commands, calls without an edit, activity, tokens and cost). Every engine receives the same snapshot of these clues, the tier list and the current tier. No engine sees the task text.
 - **Suggestion out:** a tier, an effort (or none), a confidence from 0 to 1, and reasons in plain words (for the trace and `/route`).
 - **The policy decides:** `decide()` in `src/policy.ts` limits the move to one tier, accepts a step up, accepts a step down only if the switch-cost calculator says it pays back within 3 calls, then applies floors last. An engine cannot change a rule; it can only change its suggestion.
-- **Engine 1 (rules, no LLM):** one tier up when any clue reaches its limit (`engines/rules-engine.yaml`); one tier down after a passing test and 3 calm calls; otherwise stay. After a tier change the step-up counts start from zero, so the new model gets its own chance.
-- **Engine 2:** not chosen yet.
+- **Steps, not just tiers:** a step is a tier and an effort (`cheap:low`). The policy's ladder (`cheap:low → cheap:high → middle:low → … → strong:high`) puts effort before model. Engines receive the ladder and the current step.
+- **Engine 1 (rules, no LLM):** the next step up when any clue reaches its limit (`engines/rules-engine.yaml`); the next step down after a passing test and 3 calm calls; otherwise stay. After any change of step the step-up counts start from zero, so the new setting gets its own chance.
+- **Engine 2 (decided, tentative, not built):** a semantic router: embed the task with a small embedding model inside the container, compare it by cosine similarity with tagged example tasks (from non-held-out tasks only), and apply one rule per category.
 
 ## Levels of routing and what context each receives
 
@@ -33,7 +34,11 @@ Simplifications (also in `KNOWN_GAPS.md`): later calls are assumed to look like 
 
 ## What each switch loses
 
-TODO: for example, Pi drops another model's thinking blocks after a switch; providers format tools and reasoning differently.
+Shown by the switch test (`observations/2026-12-08-switch-test.md`, fake `openai-completions` server, Pi 1.8.0):
+
+- **Effort change on the same model:** Pi sends the earlier conversation unchanged, thinking included; only the request's effort field changes. Whether the provider keeps its cache is up to the provider (Anthropic documents a loss of cached messages; OpenAI advises against changing the request's effort mid-conversation), so it is counted as a loss until tested per provider.
+- **Model switch:** the new model has no cache of the conversation (the first call is fully cold), and Pi **drops the earlier thinking** from the conversation it sends, so the new model does not see how the earlier answers were reasoned. Pi's own code also strips thinking signatures and may rename tool-call ids on a switch (`transform-messages.js`).
+- Not yet checked: other APIs (Anthropic-style, Google-style), and thinking with signatures.
 
 ## How compaction is handled
 
@@ -41,4 +46,4 @@ TODO: treated as a cache reset.
 
 ## Does a model change take effect at the next LLM call?
 
-TODO: the answer, and exactly how it was tested (with the log or trace that shows it).
+**Yes: it takes effect at that very call, not one call late.** The router is a Pi virtual model, whose `route()` runs before every request and returns the model and effort for that request. Test (`dev/switch-test/run.sh`, inside the Pi container, with a fake model server that records every request): the router chose `fake-small:low`, then `fake-small:high`, then `fake-big:low`; the server received exactly those, in that order (`reasoning_effort=low`, `high`, then model `fake-big`). Output in `observations/2026-12-08-switch-test.md`. Limit: shown with a fake server and the `openai-completions` API; to be repeated with the real providers.

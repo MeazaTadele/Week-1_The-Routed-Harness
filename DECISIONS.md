@@ -6,12 +6,40 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · How effort moves inside the ladder, and the embedding model for engine 2
+
+- **Effort steps:** options (a) one level at a time (low → medium → high), (b) lowest, then straight to highest (low → high). Meaza asked for Claude's view; Claude recommended (b) (it is what the research tested; fewer effort changes means fewer possible cache misses; a stuck task reaches a stronger model sooner; downside: skips medium). **Meaza agreed: (b).** Built so the policy lists each tier's steps (`effort_steps`), so changing to (a) is a one-line edit.
+- **Coming down:** options (a) lower the effort first, then step down a model (the mirror of going up), (b) model first. **Meaza chose (a).**
+- **Pricing an effort change:** options: test first, or assume now that it always loses the cache. **Meaza chose: test first.** Done (see `observations/2026-12-08-switch-test.md`): Pi sends the conversation unchanged on an effort change; whether a real provider keeps its cache is still unknown.
+- **Embedding model for the semantic router (C1):** options (a) a small model inside the container, (b) a hosted embedding API, (c) word overlap (not semantic). Meaza asked for Claude's view; Claude recommended (a) (no key or cost; task text stays in the container; repeatable once pinned; downside: probably lower quality than hosted). **Meaza agreed: (a).** Not built; not yet verified that it runs in the container.
+- Status: decided.
+
+### 2026-12-08 · Proposed · Details Claude chose while building the effort ladder (for Meaza to confirm or change)
+
+1. **The top effort is `high`**, not `xhigh` or `max` (Pi offers those only for some models, and they cost the most).
+2. **An engine that gives no effort** is read as: same tier → stay; a higher tier → that tier's lowest step; a lower tier → that tier's highest step. The policy then still moves only one step.
+3. **When a floor raises the tier**, the task goes to that tier's **lowest** effort (`strong:low`); effort can still rise inside the floor's tier, and fall back to `strong:low`, but never below the tier.
+4. **Pricing an effort change while the provider's cache behaviour is unknown:** counted as a cache loss (the cautious choice). Each model profile has `effort_change_keeps_cache: true / false / null`, to be filled in once each provider is tested. With `null`, an effort step **down** only happens when the cache is cold anyway (after a compaction or an idle gap).
+5. **The output length is guessed the same at every effort**, so lowering effort shows no saving per later call (a gap: lower effort usually writes fewer thinking tokens).
+6. **One step per move** (`max_steps_per_move: 1`) replaces "one tier per switch".
+7. Rule names in the trace: `step-up:effort`, `step-up:model`, `step-down:effort`, `step-down:model`, `no-switch:…`, `floor:<name>`, `stay`.
+- Status: built and tested (62 tests, host and container); proposed until Meaza confirms.
+
+### 2026-12-08 · Challenge · A text replacement pasted a check into the wrong function
+
+- What happened: when adding the allowed-models check to `checkPolicy`, Claude used a find-and-replace that replaced **every** match, not only the first. The same check was also pasted into `applyFloors`, where it did not belong. All tests still passed, because the extra check does nothing harmful with a valid policy, so the tests could not see it.
+- How it was found and handled: noticed while reading the file to add the effort ladder; removed in the same change. Lesson: passing tests do not prove there is no extra code; reading the diff does. This also matters for the rule "the code has no rule that `POLICY.md` does not state".
+
+### 2026-12-08 · Challenge (check) · Breaking "effort before model" on purpose
+
+- After committing, the ladder was changed to put the model before the effort (`cheap:low, middle:low, strong:low, cheap:high, …`). 13 tests failed. Restored with `git checkout`; 62 pass.
+
 ### 2026-12-08 · Decision · Raise effort first, then switch model (A1)
 
 - Options: (A1) when a clue fires, raise the current model's effort first, and switch model only when it is at its top allowed effort; (A2) switch model only, with a fixed effort per tier; (A3) the kind of clue decides between effort and model.
 - What Meaza decided: **A1** (her reply was "a. ai please"; Claude read "ai" as "A1" and said so).
 - Evidence: "What Effort Level Should I Choose?" (arXiv 2610.34491, Oct 2026): no fixed effort level is best; "laddering" (start at the lowest effort, retry at the highest after a failed check) matched or beat always-highest effort on every model and benchmark, usually for less (median saving 15.5% on SWE-Bench Pro); choosing effort from the task text before starting did not work. Not compared there: raising effort vs switching to a stronger model. Caution: Anthropic documents that changing effort mid-conversation invalidates the cached messages; OpenAI advises a "configuration update" item instead of changing the request's effort. Whether Pi keeps the cache on an effort change is unknown and must be tested.
-- Status: decided; not built. Still open: which effort steps (one level at a time, or lowest then highest), the step-down order, how an effort change is priced.
+- Status: decided; built on 8 Dec as the effort ladder (see the entries above for the details chosen after this).
 
 ### 2026-12-08 · Decision · Model profiles and a curated, policy-checked model list (B)
 
