@@ -1,0 +1,15 @@
+# Secrets: never commit keys
+.env
+dev/.env
+*.key
+
+# Dependencies and caches
+node_modules/
+__pycache__/
+.venv/
+*.pyc
+
+# Editor and OS files
+.DS_Store
+.vscode/
+.idea/
