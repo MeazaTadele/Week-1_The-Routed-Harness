@@ -6,6 +6,18 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Challenge · Running Harbor in the Claude cloud session for the model-choice test
+
+- What: Meaza asked for a test of the candidate models on real SWE-rebench tasks before choosing the pool. Claude installed Harbor 0.28.0 in the cloud session (the version already read in `docs/RESEARCH.md`; this does not pin it) and ran stock Pi 1.8.0, no plugin, at Pi's default effort.
+- Tasks: three tuning tasks from Harbor's `swe-rebench/swe-rebench-leaderboard` dataset, from three different projects, picked by Claude by the size of the official fix (every task in the dataset is labelled "medium"): `matthewwithanm__python-markdownify-200` (7 changed lines, 1 file), `marshmallow-code__marshmallow-2800` (12 lines, 3 files), `tobymao__sqlglot-6174` (33 lines, 4 files). Median fix size in the dataset: 16 lines.
+- Risk: the held-out list is not out yet. If any of these three ids is on it on Friday, these runs count as tuning on a held-out id: disclose it and do not use them for any choice.
+- Problems met and how they were handled:
+  1. Docker Hub refused the task images (429): its anonymous limit of 100 pulls per hour per address was used up on the cloud session's shared address. Fixed by pulling through Google's public mirror `mirror.gcr.io` and tagging the images with their Docker Hub names. Recorded in `KNOWN_GAPS.md`.
+  2. The task container could not reach the internet: the session's proxy listens on 127.0.0.1. Fixed with a Compose overlay (`dev/harbor-test/cloud-proxy.compose.yaml`) that puts the container on the host network with the proxy and its certificate. Only needed in the cloud, not on Meaza's laptop.
+  3. Harbor's Pi installer failed because git did not trust the proxy's certificate (git reads its own setting). Fixed by adding `GIT_SSL_CAINFO` (and npm's `NPM_CONFIG_CAFILE`) to the overlay.
+  4. One small task took 158 LLM calls (the tiny test task took 7), about 24 calls per minute, so each model runs one task at a time to stay under NVIDIA's ~40 requests per minute.
+- Status: runs in progress; results to be written by `dev/harbor-test/summarize.py`.
+
 ### 2026-12-08 · Open · Policy redesign: research done, decision paused by Meaza
 
 - **Research (8 Dec):**

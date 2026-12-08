@@ -17,4 +17,6 @@ services:
       SSL_CERT_FILE: /ccr-ca.crt
       REQUESTS_CA_BUNDLE: /ccr-ca.crt
       PIP_CERT: /ccr-ca.crt
+      GIT_SSL_CAINFO: /ccr-ca.crt
+      NPM_CONFIG_CAFILE: /ccr-ca.crt
       NVIDIA_API_KEY: proxy-injected
