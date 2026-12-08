@@ -1,0 +1,14 @@
+{
+  "providers": {
+    "fake": {
+      "baseUrl": "http://127.0.0.1:8787/v1",
+      "api": "openai-completions",
+      "apiKey": "not-a-real-key",
+      "compat": { "supportsReasoningEffort": true, "thinkingFormat": "openai" },
+      "models": [
+        { "id": "fake-small", "reasoning": true, "cost": { "input": 1, "output": 4, "cacheRead": 0.1, "cacheWrite": 1.25 } },
+        { "id": "fake-big", "reasoning": true, "cost": { "input": 5, "output": 25, "cacheRead": 0.5, "cacheWrite": 6.25 } }
+      ]
+    }
+  }
+}
