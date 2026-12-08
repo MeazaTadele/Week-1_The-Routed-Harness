@@ -6,6 +6,15 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · Sensitive-path floor: starts on read or edit, lasts the rest of the task; three tiers
+
+- What Meaza decided:
+  1. The floor "`payments/` and `auth/` need at least the **strong** tier" starts as soon as Pi **reads or edits** a file there (not only on edit). Trade-off accepted: planning a payments change also runs on strong, at the price that even a quick look at a payments file forces strong.
+  2. Once it applies, it lasts for the **rest of the task**. Trade-off accepted: simple to explain and test and no back-and-forth switches (each one loses the cache), at the price that everything after that point runs on strong.
+  3. The policy starts with **three tiers**: cheap, middle, strong. Trade-off accepted: more room for routing to help, at the price of a third model, more rules and more tests.
+- Options not chosen: floor only on edit (matches the brief's "changes under payments/" but planning may run on cheap); floor also when the task text names the path (lets an attacker force cost up); floor only while editing there (cheaper but more switches); two tiers.
+- Status: decided. The third model must be found among free-tier models (pool not chosen yet).
+
 ### 2026-12-08 · Decision · Policy names tiers, not models; `yaml` pinned at 2.9.0
 
 - What Meaza decided:
