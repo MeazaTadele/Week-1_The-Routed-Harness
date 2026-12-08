@@ -6,11 +6,32 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Open decision · How the plugin hooks into Pi: `pi.setModel()` or a virtual model
+
+- What: Pi 1.8.0 offers two ways to route. (a) An ordinary extension that watches events and calls `pi.setModel()` / `pi.setThinkingLevel()` between calls. (b) A **virtual model** (`docs/virtual-models.md`): the plugin registers a model such as `copperline/auto`, and Pi asks it to pick the real model and thinking level for each request. Pi's own `jev-router.ts` example uses (b). Source: `docs/RESEARCH.md` P3, P5, P6.
+- Trade-offs (first look, not tested):
+  - (a) `setModel`: simple and widely documented, but the docs do not say whether a mid-run change is used by the very next request (the brief makes us test this). The switch is recorded in session history.
+  - (b) virtual model: decides per request by design, records the real model on every assistant message, and Harbor would run it as just `--model copperline/auto`. Newer API with fewer examples; must check it still lets the policy, floors and switch-cost estimate run before each request.
+- Status: open, Meaza's decision. Either way the required "does it take effect at the next call?" test is still run and recorded.
+
+### 2026-12-08 · Open decision · How the plugin gets loaded in a Harbor run
+
+- What: Harbor 0.28.0's Pi adapter installs Pi inside each task container and only adds its own extensions (MCP, max-turns). It also passes keys for one model only. Source: `docs/RESEARCH.md` H1–H3.
+- Options (not tested): (1) a small custom Harbor agent based on the stock Pi adapter that uploads the plugin, passes `--extension`, and passes keys for every pool provider; (2) rely on Pi's extension auto-discovery folder inside the task container.
+- Status: open. The brief requires a trace showing the plugin was loaded in a Harbor run.
+
+### 2026-12-08 · Challenge · Docker Hub refused the base image in the cloud workspace
+
+- What happened: building `dev/Dockerfile` in the Claude Code cloud workspace failed with `429 Too Many Requests` from Docker Hub, then `apt-get` failed because the workspace proxy allows only HTTPS.
+- How it was handled: pulled the same image from Google's mirror (`mirror.gcr.io`) and, only in the cloud workspace, switched apt to HTTPS. The repository's Dockerfile was not changed. Pi 1.8.0 and Node v24.23.0 then ran inside the image.
+- Status: done for the cloud workspace. Laptop build still to test. Details: `observations/2026-12-08-pi-sandbox-cloud-build.md`.
+
 ### 2026-12-08 · Proposed · Pin Pi to version 1.8.0
 
 - What: build on `@earendil-works/pi-coding-agent` 1.8.0.
 - Why: it was the `latest` tag on npm on 8 Dec 2026 (`npm view`); it requires Node.js 22.19 or newer.
 - Status: to confirm. Harbor 0.28.0 was the newest on PyPI the same day; the installed Harbor version still needs to be recorded.
+- Update 8 Dec: the sandbox image with Pi 1.8.0 was built and `pi --version` printed `1.8.0` (cloud workspace). Harbor installs Pi `@latest` unless a version is passed, so the Harbor runs must pass 1.8.0 explicitly.
 
 ### 2026-12-08 · Decision · Run Pi only inside a Docker container
 

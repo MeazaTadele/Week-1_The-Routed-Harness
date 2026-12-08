@@ -19,8 +19,8 @@ TODO: one command that runs A, B or Best on a list of task ids.
 | Component | Version | How it was checked |
 |---|---|---|
 | Pi (`@earendil-works/pi-coding-agent`) | 1.8.0 (proposed, to confirm) | Latest on npm on 8 Dec 2026; needs Node.js 22.19 or newer |
-| Harbor | TODO | `harbor --version` |
-| Harbor agent adapter for Pi | TODO | |
+| Harbor | 0.28.0 (newest on PyPI on 8 Dec; installed laptop version to confirm) | `harbor --version` |
+| Harbor agent adapter for Pi | Harbor's built-in `pi` agent (`harbor/agents/installed/pi.py`); a custom version may be needed to load the plugin | Read in the Harbor 0.28.0 package |
 | Node.js | TODO | `node --version` |
 
 ## Configurations

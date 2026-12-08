@@ -43,13 +43,15 @@ Habits to support while working:
 
 Planning docs (claude.ai): TRP2 Playbook https://claude.ai/artifact/CALrJwPy3rgjynusbch7jk and Week 1 Plan https://claude.ai/artifact/MkoYTKk4GhftUBLyZd97Jq
 
-## 6. Environment and setup state (as of 8 Dec, morning)
+## 6. Environment and setup state (as of 8 Dec)
 
 - Everything runs in WSL 2 Ubuntu.
 - WSL networking uses `networkingMode=consomme` because the Windows Host Network Service will not start (see `observations/2026-12-07-wsl-networking.md`). Do not change `.wslconfig` without reason.
 - Docker Desktop was reinstalled after an interrupted update and works; WSL integration for Ubuntu is on. Do not update Docker, WSL, Pi, Harbor or Node this week.
 - git 2.43, Python 3.12.3; Node.js (via nvm), uv and Harbor were installed on 8 Dec. TODO: record exact Node and Harbor versions (`node --version`, `harbor --version`). Newest Harbor on PyPI on 8 Dec was 0.28.0.
-- Pi: 1.8.0 proposed (npm `latest` on 8 Dec; needs Node 22.19+), pending Meaza's confirmation. Pi runs only in the container `dev/pi-sandbox.sh` (from Pi's own `docs/containerization.md`). The container build has not been tested yet.
+- Pi: 1.8.0 proposed (npm `latest` on 8 Dec; needs Node 22.19+), pending Meaza's confirmation. Pi runs only in the container `dev/pi-sandbox.sh` (from Pi's own `docs/containerization.md`). The image was built and ran `pi --version` → 1.8.0 (Node v24.23.0) in the Claude Code cloud workspace on 8 Dec (`observations/2026-12-08-pi-sandbox-cloud-build.md`); not yet tested on the laptop.
+- The Claude Code cloud workspace can run Docker (start `dockerd` first). Docker Hub may refuse pulls there (429); `mirror.gcr.io` works. Its proxy allows only HTTPS.
+- The GitHub repository is public: anything committed can be read by anyone.
 - No API credits from the program yet; own budget $0. Free tiers are far too small for the final runs (OpenRouter free: 20 requests/minute, 50/day without a purchase). Asked the program for credits and for how to report cost on free tiers.
 - Sim Hours: the program said it would share a Sim Hours MCP connection and an "authoring skill" for worldlets (small simulated worlds) and scenarios; not received yet as of 8 Dec morning.
 - Claude Pro does not include API access, so Claude models can help build code (Claude Code) but cannot be in the router's model pool unless API credits exist.
@@ -72,9 +74,15 @@ Planning docs (claude.ai): TRP2 Playbook https://claude.ai/artifact/CALrJwPy3rgj
 
 **Switch-cost ideas (from the brief's hints, not decided):** switch only if expected savings over the remaining calls beat the one-time cost; prefer cold moments (idle gap longer than the cache lifetime, after compaction, at a sub-task start); prefer changing effort over changing model if logs show effort changes keep the cache; add a cool-down to prevent flip-flopping.
 
-## 8. Open decisions for Meaza
+## 8. Facts checked in the Pi and Harbor packages
+
+See `docs/RESEARCH.md` for the full list with file paths. Most important: Pi drops another model's thinking blocks on a switch (checked in code); Pi 1.8.0 has "virtual models" that pick the real model per request; Pi keeps caches warm by default; the docs do not say whether `pi.setModel()` mid-run affects the very next request; Harbor's stock Pi adapter cannot load our plugin and installs Pi `@latest` unless told otherwise.
+
+## 9. Open decisions for Meaza
 
 - Confirm Pi 1.8.0; record Harbor and Node versions.
+- How the plugin hooks into Pi: `pi.setModel()` or a virtual model (`DECISIONS.md`).
+- How the plugin gets loaded in a Harbor run (custom Harbor agent or Pi auto-discovery).
 - Model pool (at least 2 models, at least 2 providers, priciest at least 3x the cheapest per token), depending on what credits arrive.
 - Engine 2 (Jev, trained model, or second rules engine).
 - Which clues decide vs only get logged; thresholds; cost ceiling; latency target; policy file format.
