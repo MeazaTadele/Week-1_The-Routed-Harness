@@ -6,6 +6,14 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · Core design: keep v0.4 (start cheap, climb)
+
+- What Meaza decided (8 Dec, evening): option (a) of the paused redesign: keep policy v0.4, which starts each task on the cheap tier and climbs (effort first, then model) when the session shows trouble. Options (b) "strong lead, cheap helpers" and (c) "build both and compare" were not chosen.
+- Why (evidence): in the model-choice test the cheap model (Lightning) was the only one to pass a task, and the strong model (Ultra) cost about 6 to 30 times more per task without doing better (`observations/2026-12-08-model-choice-test.md`; three tasks, one run each, so weak evidence). All three Nemotrons keep the cache when effort changes, so climbing by effort first costs no cache miss on this pool. v0.4 is already built and tested, with the interim due 9 Dec and the final 12 Dec.
+- Trade-off accepted: v0.4 changes model inside a warm conversation, which the AWS "Handoff Tax" study found cost more and solved less than the strong model alone (Claude models, not ours). Already in `KNOWN_GAPS.md`.
+- Open, raised by Claude when Meaza said "no helper": the brief requires a second level of routing, "sub-tasks handed to a fresh context with a written spec" (brief line 43), and the Context integrity row (10%) is graded on sub-task specs in the traces. Without a helper that requirement is not met, and Gemini (the second provider) has no role. Smallest option offered: one kind of sub-task handed to a helper on Lightning or Gemini, with a short written spec and no restarts (the helper mechanism was tested on 8 Dec, `observations/2026-12-08-helper-test.md`). Waiting for Meaza.
+- Status: (a) decided; the helper question is open.
+
 ### 2026-12-08 · Decision · The model pool and the price list
 
 - What Meaza decided (8 Dec, evening):
@@ -40,7 +48,7 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
   - Pi documentation: returning the failed step on a retry keeps the cache; Pi retries 3 times by itself.
 - **Options laid out (not chosen):** P1 start cheap and climb (today) / start strong and hand down once / engine 2 picks the start; P2 cost limit: none / soft limit in code / hard stop / hard stop that hands in the work; P3 latency target: record only / set one; P4 allowed models: decide with the model pool; P5 retry: same step / switch on overload; P6 cost check on a step up. Claude also proposed a whole design: the lead conversation on the strong model at configuration A's effort, helpers (level 2 sub-tasks) starting cheap and restarted fresh one tier up when stuck, and model changes only when the cache is empty anyway (G1-G4).
 - **Comparison (Claude's view, not measured):** the new design is better supported by the research and covers the required second level; it is not built, has more moving parts, and its savings depend on how much work the lead hands to helpers. Suggested option: keep v0.4 and the new design as two policy versions and compare them on tuning tasks (never held-out ones), if time and money allow.
-- **Status:** open. Meaza paused this on 8 Dec to build the interim world first.
+- **Status:** closed 8 Dec evening: Meaza chose option (a), keep v0.4 (see the entry above).
 
 ### 2026-12-08 · Decision · What engine 2 is, when it decides, and how it resists text tricks (decided, not built)
 
