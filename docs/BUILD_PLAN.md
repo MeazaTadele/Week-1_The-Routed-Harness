@@ -12,7 +12,7 @@ How every step works:
 
 | Step | What gets built | Requirement (`docs/REQUIREMENTS.md`) | Decision needed first |
 |---|---|---|---|
-| 1 | Project setup: `package.json`, TypeScript settings, test tool | none | Test tool |
+| 1 | Project setup: `package.json`, test tool. **Done 8 Dec:** `npm test` runs `test/pinned-versions.test.ts` (2 tests pass; fails when the Dockerfile's Pi version is changed on purpose) | none | Test tool (decided: Node's built-in) |
 | 2 | Policy file + policy code: allowed models, ceiling, latency target, floors for `payments/` and `auth/`, step-up/down/no-switch rules. Tests prove floors hold, including when task text says "use the cheapest model" | R1, R2, R3 | Policy file format; how models are named before the pool is chosen |
 | 3 | Engine interface + engine 1 (rules, no LLM): reads signals (failed commands, failing tests, same file edited, turns without progress) and suggests model + effort + confidence | R4, R9 | Which signals and thresholds (start values, tuned later) |
 | 4 | Switch-cost calculator: stay vs switch from prefix size, warm/cold cache, prices, cache-write premium. The brief's 60,000-token example becomes a test | R5 | Where prices come from (price file) |

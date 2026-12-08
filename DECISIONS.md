@@ -6,6 +6,16 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · Build now with what we have; Pi 1.8.0 pinned; YAML policy file; Node's built-in tester
+
+- What Meaza decided:
+  1. Stop planning and start building, without API keys or credits for now (plan: `docs/BUILD_PLAN.md`).
+  2. Pin Pi to 1.8.0 (it built and started in the sandbox image).
+  3. The policy file is YAML: easiest for a non-engineer to read, and it allows a comment next to each rule.
+  4. Tests use Node's built-in test runner (`node --test`): nothing extra to install.
+- Evidence: Pi 1.8.0 itself depends on the `yaml` library, version 2.9.0 (ISC licence, no dependencies of its own; `package.json` of `@earendil-works/pi-coding-agent@1.8.0`). Node 22.23 and Node 24 both run TypeScript files directly.
+- Status: decided. Still open: how models are named before the pool is chosen (tiers or placeholder names), and whether to pin `yaml` at 2.9.0 to match Pi.
+
 ### 2026-12-08 · Challenge · A version was written into the README as if it were chosen
 
 - What happened: while recording research, Claude wrote Harbor 0.28.0 into the README's "Pinned platform" table, which reads as a decision Meaza had not made.
@@ -32,7 +42,7 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 - How it was handled: pulled the same image from Google's mirror (`mirror.gcr.io`) and, only in the cloud workspace, switched apt to HTTPS. The repository's Dockerfile was not changed. Pi 1.8.0 and Node v24.23.0 then ran inside the image.
 - Status: done for the cloud workspace. Laptop build still to test. Details: `observations/2026-12-08-pi-sandbox-cloud-build.md`.
 
-### 2026-12-08 · Proposed · Pin Pi to version 1.8.0
+### 2026-12-08 · Proposed → Decided (see above) · Pin Pi to version 1.8.0
 
 - What: build on `@earendil-works/pi-coding-agent` 1.8.0.
 - Why: it was the `latest` tag on npm on 8 Dec 2026 (`npm view`); it requires Node.js 22.19 or newer.

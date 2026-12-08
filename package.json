@@ -1,0 +1,13 @@
+{
+  "name": "routed-harness",
+  "version": "0.0.1",
+  "private": true,
+  "description": "A Pi plugin that routes each LLM call and sub-task to a model and reasoning effort.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  }
+}

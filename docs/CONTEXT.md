@@ -82,7 +82,8 @@ See `docs/RESEARCH.md` for the full list with file paths. Most important: Pi dro
 
 ## 9. Open decisions for Meaza
 
-- Confirm Pi 1.8.0; record Harbor and Node versions.
+- Record Harbor and Node versions on the laptop. (Pi 1.8.0, YAML policy file and Node's test runner were decided on 8 Dec.)
+- How models are named before the pool is chosen (tiers or placeholder names); whether to pin `yaml` 2.9.0.
 - How the plugin hooks into Pi: `pi.setModel()` or a virtual model (`DECISIONS.md`).
 - How the plugin gets loaded in a Harbor run (custom Harbor agent or Pi auto-discovery).
 - Model pool (at least 2 models, at least 2 providers, priciest at least 3x the cheapest per token), depending on what credits arrive.
