@@ -72,3 +72,17 @@ Meaza saved the Gemini key under the `x-goog-api-key` header in the environment'
 - With `retry.provider.maxRetries: 6` in Pi's settings (provider-level retries), the same task got further (10 calls) and then stopped on the same 429.
 - **Pi reported `cacheRead=0` on every Gemini call** in these runs (prompts of 1,300 to 5,800 tokens). Not known yet whether Gemini cached nothing at these sizes or whether Pi's Google provider does not pass the cached count through; the direct API test above did report cached tokens at about 10,000 tokens.
 - **Claude's mistake:** the tiny task's second test expected 25.43, but 25 × 0.9 × 1.13 is 25.425, which the code rounds to 25.42 because of floating-point error. The model spent calls on that. The test now uses a 20% tax (expected 27, checked against the fixed code).
+
+## Addendum: Gemini free-tier limits (Google AI Studio, "Rate Limit" page, screenshot shared by Meaza on 8 Dec)
+
+Limits per model on Meaza's free project (requests per minute / tokens per minute / requests per day):
+
+| Model | RPM | TPM | RPD |
+|---|---|---|---|
+| Gemini 3.8 Flash | 5 | 250K | 20 |
+| Gemini 3.6 Flash | 5 | 250K | 20 |
+| Gemini 3.5 Flash Lite | 15 | 250K | 500 |
+| Gemini 4 Hydrogen | 5 | 250K | 20 |
+| Gemini 4 Neon, Genie 4 | 0 | 0 | 0 |
+
+Gemini 3.5 Flash was not visible in the screenshot. The 429 after about 5 quick calls fits a limit of 5 requests per minute, but its daily limit was not seen.
