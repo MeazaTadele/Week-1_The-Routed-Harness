@@ -6,6 +6,14 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 
 ---
 
+### 2026-12-08 · Decision · Policy names tiers, not models; `yaml` pinned at 2.9.0
+
+- What Meaza decided:
+  1. Rules in the policy name **tiers** (for example "cheap", "strong"), and a separate model list maps each tier to a real model and its prices. Free-tier models fill the list for now; if credits arrive, only the list changes, not the rules.
+  2. Pin the `yaml` library at exactly 2.9.0, the same version Pi 1.8.0 ships.
+- Review before installing (brief: "review any third-party package before installing it"): `npm view yaml@2.9.0` shows no install-time scripts (only developer scripts such as build and test), no dependencies, ISC licence, integrity `sha512-2AvhNX3m…`. Installed with `npm install --save-exact --ignore-scripts`; `npm` reported 0 vulnerabilities.
+- Status: decided and installed (`package.json`, `package-lock.json`).
+
 ### 2026-12-08 · Decision · Build now with what we have; Pi 1.8.0 pinned; YAML policy file; Node's built-in tester
 
 - What Meaza decided:

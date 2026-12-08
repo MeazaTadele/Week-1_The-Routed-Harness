@@ -9,5 +9,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "yaml": "2.9.0"
   }
 }
