@@ -112,7 +112,7 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 - Proposed details (Claude, for Meaza to confirm): a tier names a model from the list by a short name; every capability score must say where it comes from; the allowed-models rule has four parts (excluded providers, open source only, a maximum input price, a maximum output price) and is checked when the router starts, so a disallowed model is refused before any task runs; until Meaza chooses values, nothing is restricted.
 - Status: built and tested (`src/models.ts`, `src/policy.ts`, `test/models.test.ts`; 54 tests pass on the host and in the container). Values not decided; no models chosen.
 
-### 2026-12-08 · Decision (tentative) · Engine 2: a semantic router (C1)
+### 2026-12-08 · Decision (tentative, replaced later on 8 Dec by the AI classifier, option C2) · Engine 2: a semantic router (C1)
 
 - Options: (C1) semantic router: embed the task, compare with tagged example tasks by cosine similarity, one rule per category; (C2) an LLM classifier prompt; (C3) a separate planning step on a stronger model; (C4) not now.
 - What Meaza decided: **C1**, in her words "c1 i think".
