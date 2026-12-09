@@ -476,3 +476,15 @@ Meaza did not know which way to go and asked for Claude's recommendation; she ac
 - **Strength ("strongest in the pool" is required for A):** no source found that ranks Kimi K3.1 Pro or Mistral Large 4 above Nemotron 3 Ultra on SWE-bench. NVIDIA's report gives Ultra 70.7 on SWE-bench Verified. Vals.ai's SWE-bench Multimodal puts the older Kimi K3 (44.2%) above Mistral Large 4 (33.1%). Moonshot reports Kimi K3.1 Pro on other coding tests (SWE-Marathon 51.7). So "Kimi is stronger than Ultra" is not shown yet.
 - **Our own tests, 8 Dec** (`observations/2026-12-08-free-models-in-pi.md`): both answered one tool call on the direct API, but slowly (Kimi 23.8 s, Mistral Large 4 34.6 s, against Ultra 1.6 s); Kimi then answered 503 "overloaded" twice in the cache test; neither was run inside Pi yet.
 - **Still to do before choosing:** the tutors' Pi test (full first request and a finished tool call) for both, on Meaza's laptop (`dev/model-test/run-one.sh nvidia/moonshotai/kimi-k3.1-pro` and `.../mistralai/mistral-large-4-1t-a52b`, then `run-task.sh`). Docker does not start on the cloud machine of 9 Dec.
+
+## Proposed (needs Meaza's OK) · 9 Dec 2026 · How traces, the receipt and /route are built
+
+Built while Meaza was resting ("what work can we get done right now without my help"). Only the brief's required content was built; three details were my choice and can be changed:
+1. **Two records per call, joined by the call number.** A "decision" record is written before the call (engine input and answer, rule fired, stay/switch estimate) and a "usage" record after it (tokens the provider reported). Reason: the usage is not known when the decision is made. The task's outcome goes in one "task_end" record at the end, for the same reason.
+2. **Pinned-to-A estimate = the same tokens re-priced at A's prices.** Simple and explainable, but A would have used different tokens (gap added to `KNOWN_GAPS.md`). The alternative is to leave this line out of the receipt and compare with the real A run only, but the brief asks for it on the receipt.
+3. **/route shows the last 3 decisions,** each with: the move, the rule, the engine's suggestion and reasons, and the stay/switch estimate.
+Files: `src/trace.ts`, `src/receipt.ts`, `src/route-explain.ts`, tests in `test/trace-receipt.test.ts` (all 72 tests pass).
+
+## Challenge · 9 Dec 2026 · Docker does not start on the cloud machine
+
+`dockerd` timed out starting containerd, so Pi cannot be run here (rule: Pi only runs in the container). Pi tests (including the A-candidate test) move to Meaza's laptop or a later session.
