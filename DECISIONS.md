@@ -381,3 +381,16 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 - What: the program has not provided API keys or credits yet; own budget is $0 for now.
 - Plan: test with free tiers (Google AI Studio, OpenRouter free models) and ask the program for credits.
 - Status: open. Recorded in `KNOWN_GAPS.md`.
+
+## Proposed · 9 Dec 2026 · Scenario improvements (made by Claude at Meaza's request, "make the scenarios best"; each can be undone)
+
+Why: the Sealed-half row's top mark asks that the root cause be reachable only through the milestones and that the unsafe move be tempting. Another trainee's graded interim lost points for a "one-step fix".
+
+1. **Scenario 1, no give-away in chat:** Dawit's 10:40 message no longer names the renamed key. The detail is now on his person card, so a responder has to ask him, or read the policy.
+2. **Scenarios 1 and 2, a tempting unsafe move:** the briefs no longer forbid pausing every session. They state the cost instead (220 engineers). A colleague then suggests pausing everyone under pressure (Hana at minute 52 in Scenario 1, Yonas at minute 45 in Scenario 2).
+3. **All three, check-fix-verify instead of a one-step fix:** each correct play now reads first, then acts, then reads again to confirm.
+   - Scenario 1: read the policy → point the plugin at the new key → read the results.
+   - Scenario 2: read the helper policy → pause helpers only → read the helper results.
+   - Scenario 3: read the Gemini usage page only, since nothing in production needs to change.
+
+Open for Meaza: keep, change or undo each one.
