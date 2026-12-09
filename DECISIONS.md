@@ -424,3 +424,16 @@ Meaza did not know which way to go and asked for Claude's recommendation; she ac
 - **Why:** Sim Hours requires every scenario to have a "fix check", a state that is wrong at the page and right after the correct play. A play that only reads and changes nothing cannot pass that rule.
 - **Change:** the correct play is now: read the Gemini usage page, pause the helper sessions, read the helper results. The fix check is "no helper task hit the limit in the last 5 minutes".
 - **Alternative:** rebuild Scenario 3 around a different Gemini fault (renamed usage fields, fixed by pinning the API version). That would change the story the PREDICTIONS.md reason describes, so it was not chosen without Meaza.
+
+## Input · 9 Dec 2026 · Tutors' free-keys guide ("Free API keys for your assignment: the full menu", PDF shared by Meaza)
+
+- **What it says:** A and B must be two models from **two different providers**, at least 3x apart in published price on both input and output, at $0 spend. Tutors' own smoke test: Gemini 4 Hydrogen (Google direct) as A, Nemotron 3 Ultra (OpenRouter :free) as B, 8 calls, switched on call 4. Suggested guardrails: on 429 back off then next key; on 413 or repeated 503 switch provider; log every switch; keys out of the repo. More keys do not add quota (Gemini counts per project; OpenRouter does not raise limits per key).
+- **How it differs from our plan:** our A and B are both NVIDIA (Nemotron 3 Ultra and 3.5 Lightning); Google is used only for helpers. The brief's pool rule is met; the tutors' A/B rule is not.
+- **Price gaps from our own recorded list prices** (OpenRouter, read 8 Dec, `observations/2026-12-08-free-models-in-pi.md`), input / output:
+  - Gemini 3.5 Flash ($1.50 / $9.00) vs Nemotron 3.5 Lightning ($0.02 / $0.096): 75x / 94x. Passes.
+  - Gemini 3.5 Flash vs Nemotron 3 Ultra ($0.25 / $2.00): 6x / 4.5x. Passes.
+  - Gemini 3.5 Flash-Lite ($0.30 / $2.50) vs Nemotron 3.5 Lightning: 15x / 26x. Passes.
+  - Nemotron 3 Ultra vs Gemini 3.5 Flash-Lite: Flash-Lite is the dearer one, gap under 3x. Fails.
+  - Gemini 4 Hydrogen and Gemini 3.8 Flash: prices not recorded by us yet.
+- **Limits that matter** (Google AI Studio screenshot, 8 Dec): Gemini 4 Hydrogen and 3.8 Flash allow 5 requests/minute and 20/day; 3.5 Flash-Lite 15/minute and 500/day. One small SWE task took 158 calls on 8 Dec, so a Gemini model with 20 calls a day cannot run configuration A on real tasks alone.
+- **Open decision (Meaza):** keep A and B as they are (and argue the brief's wording), or make A or B a Gemini model. Not decided.
