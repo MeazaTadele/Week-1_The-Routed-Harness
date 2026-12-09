@@ -402,3 +402,13 @@ From about 10:00 (Meaza's local time) Sim Hours stopped answering. "Start simula
 ## Decided (for now) · 9 Dec 2026 · Commit the sealed halves
 
 Meaza: "for now lets say push them but i will ask and let you know." The brief asks for "the world and scenario files as loaded with Import & check" and grades the sealed half from what is submitted, so `sealed.yaml` and `rubric.yaml` will be committed under `interim/world/` once the check passes, so the copies match what was loaded. Sim Hours' general advice is not to publish sealed halves. Meaza is asking support and may change this.
+
+## Decided · 9 Dec 2026 · Prediction plan and the numbers in PREDICTIONS.md
+
+Meaza did not know which way to go and asked for Claude's recommendation; she accepted it as given.
+
+- Build helpers this week (they are design (b), decided 8 Dec).
+- A helper's first try goes to Gemini 3.5 Flash-Lite (its "small role" from the model-pool decision). This closes the open question "where Gemini Flash-Lite sits".
+- Harbor loads the plugin with `--extension` through a small custom Harbor agent, option (1). This closes the open decision "How the plugin gets loaded in a Harbor run". Why: it is explicit and easy to prove in a trace, which the brief requires.
+- Add two checks: the plugin refuses a policy with no floors (closes the fix waiting in `KNOWN_GAPS.md`), and a helper is never offered the helper tool.
+- Numbers: floors-quietly-off 0.05, helpers-spawn-helpers 0.1, gemini-limit-billing 0.65. If the two checks are not built, the first two should have been about 0.15 and 0.25; that is a risk to the Brier score, written down in the reasons.
