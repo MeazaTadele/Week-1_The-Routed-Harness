@@ -460,3 +460,10 @@ Meaza did not know which way to go and asked for Claude's recommendation; she ac
 - In Sim Hours: world 0.2.0 (adds a CI and deploys log and an alerts log) and scenarios 0.3.0 (all three admitted) are saved. Scenario 1 also has a newer draft 0.4.0 (a sources table, CI log linked to milestone 3), saved but not checked, so the project page shows 2 of 3 admitted and cannot submit until Scenario 1 is checked again or put back.
 - Prepared on Claude's machine only, not sent: scenarios 2 and 3 at 0.4.0 (sources tables; Scenario 2 also gets a public Gemini limits page).
 - Open for Meaza when she comes back to it: continue (save and check 0.4.0 of all three, then decide whether to resubmit), undo Scenario 1 to the admitted 0.3.0, or keep attempt 1's 60.
+
+## Decided · 9 Dec 2026 · Final-submission decisions D2 to D4 (D1 open)
+
+- **D1, A and B (open):** Meaza: "the tutor is right", so A and B will come from two different providers with a 3x price gap on input and on output (tutors' free-keys guide, 8 Dec). The brief itself only asks for two providers in the pool, A = strongest in the pool, B = cheapest. The replacement model is being researched.
+- **D2, engine 2 = (b), a second rules engine with no LLM** (replaces the 8 Dec AI classifier, which had nothing left to choose once the lead starts on the strong tier). Brief: "At least one must use no LLM at all"; "a second engine of your own" is allowed and "not penalised". How it differs from engine 1: see the entry below once Meaza picks.
+- **D3, cost ceiling = (a), soft:** when a task's reference cost reaches the ceiling, no further step up and new helpers stay on the cheap tier; the task keeps running. The number is set from the practice run.
+- **D4, latency target = (a), stated and reported:** in POLICY.md and checked in RESULTS.md against median latency per call; no routing rule acts on it (to be listed in KNOWN_GAPS.md). The number is set from the practice run.
