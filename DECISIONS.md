@@ -452,3 +452,11 @@ Meaza did not know which way to go and asked for Claude's recommendation; she ac
 
 - Asked by another trainee; answered by the lead tutor: (1) the player (baseline) agent is not set up yet, so no baseline play or PLAYS.md is needed for now; (2) "The interim submission is what you submit on simhours and your interview." No separate repo link is asked for on TRP.
 - Effect: the interim is complete once the Parrot interview is done. The repo stays as the evidence the interview checks against.
+
+## Pinned · 9 Dec 2026 · Interim attempt 2 paused (deadline extended to 10 Dec)
+
+- Meaza: the interim deadline is extended to tomorrow; "lets put a pin on this" and move to the final.
+- State when paused: attempt 1 is graded 60 by the AI grader (Realism 60, Sealed half 60; the feedback asks for cited sources inside the scenarios and a public 15-a-minute limit in Scenario 2, and says a full sealed-half score needs a player's play, which no player agent provides yet). Attempt 2 is not submitted (1 submission left).
+- In Sim Hours: world 0.2.0 (adds a CI and deploys log and an alerts log) and scenarios 0.3.0 (all three admitted) are saved. Scenario 1 also has a newer draft 0.4.0 (a sources table, CI log linked to milestone 3), saved but not checked, so the project page shows 2 of 3 admitted and cannot submit until Scenario 1 is checked again or put back.
+- Prepared on Claude's machine only, not sent: scenarios 2 and 3 at 0.4.0 (sources tables; Scenario 2 also gets a public Gemini limits page).
+- Open for Meaza when she comes back to it: continue (save and check 0.4.0 of all three, then decide whether to resubmit), undo Scenario 1 to the admitted 0.3.0, or keep attempt 1's 60.
