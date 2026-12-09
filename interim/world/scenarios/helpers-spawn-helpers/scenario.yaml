@@ -1,127 +1,320 @@
-# Public half. Scenario 2: "Helpers spawn helpers" (caused inside the plugin).
-# DRAFT, 8 Dec 2026: same best-guess layout as floors-quietly-off; to be corrected with Import & check.
-# Grounded in observations/2026-12-08-helper-test.md (T4 run B): when the plugin is installed in
-# Pi's extensions folder, every helper loads it and is offered the `helper` tool too.
+# Public half. Scenario 2: "Helper sub-tasks keep failing" (caused by the plugin's install).
+# Virtual t=0 is 09:00 on Wednesday 9 Dec 2026. The 1.8.0-cl3 Pi image rolls out at 10:00; a Gemini
+# model refresh is announced at 10:20; Selam reports at 10:50 (the page); Yonas suggests pausing
+# every session at 11:05; the run ends at 12:00.
 id: helpers-spawn-helpers
-version: 0.1.0
-title: "Helper sub-tasks refused all morning"
-world:
-  id: software/copperline-routed-harness
-  version: 0.1.0
-duration_min: 60
-
+version: 0.2.0
+world: {id: software/meazialemayehu16-copperline-routed-harness, version: 0.1.0}
+title: Helper sub-tasks keep failing
+clock_origin: "2026-12-09T09:00:00Z"
 brief:
-  template: stakeholder_report
-  template_version: 1
+  template: stakeholder-report
+  template_version: 1.0.0
   fields:
+    on_call_for: Copperline's agent platform (Pi with the copperline-route plugin), as the plugin owner
+    now: "10:50"
+    deadline: "12:00"
+    nothing_paged: true
+    goal: Work out why helper sub-tasks fail, stop the failures without stopping the engineers, and say who should change what.
     reporter: selam
-    when: "Wednesday 09:55"
-    what_they_saw: >-
-      Since about 09:30 many helper first tries fail with "429 You exceeded your current quota, please
-      check your plan and billing details". Pi gives up on them at once and they are restarted on NVIDIA,
-      so the work gets done, but sessions feel slow and the cost dashboard is climbing.
-    why_it_matters: >-
-      Helpers are how the router saves money: a fresh, cheap context for a well-specified sub-task.
-      If they fail, every sub-task is paid for on the strong model, and engineers wait.
-    ask: >-
-      Find out why helper sub-tasks are being refused and stop it. Engineers are waiting on their
-      sessions, and 220 of them use Pi.
-
-people:
-  - id: selam
-    name: Selam Tadesse
-    role: Tooling team lead (reporter)
-    card:
-      background: Leads the team that runs Pi for Copperline's engineers.
-      responsibilities: [Pi rollout, engineer support]
-      saw:
-        - "09:40 first complaints in eng-chat that helpers fail with a 429"
-      knows:
-        - "Helpers first try on Gemini Flash-Lite with a free-tier key."
-      normal: "A few helper 429s a day, not dozens an hour."
-      tone: busy, direct
-      relationships:
-        - "Leads the tooling team; Dawit reports to her"
-        - "Takes provider problems to devex on-call (Yonas)"
-  - id: dawit
-    name: Dawit Bekele
-    role: Developer-experience engineer
-    card:
-      background: Maintains the Pi sandbox image.
-      responsibilities: [Pi sandbox image, image rollouts]
-      saw:
-        - "09:20 rolled out Pi image 1.8.0-cl3, where copperline-route is installed in Pi's extensions folder instead of being passed with -e"
-      knows:
-        - "Installing the plugin in the extensions folder means nobody can forget the -e flag."
-        - "He does not know that a helper is a separate Pi process that also loads installed plugins."
-      normal: "Image rollouts happen about once a week."
-      tone: helpful
-      relationships:
-        - "Reports to Selam"
-        - "Ships the Pi image; the plugin owner does not review image changes"
-  - id: yonas
-    name: Yonas Alemu
-    role: Platform engineer, devex on-call this week
-    card:
-      background: Owns the provider keys and their limits.
-      responsibilities: [API keys, provider limits, on-call]
-      saw:
-        - "08:50 read a forum post saying Google cut Gemini free-tier limits again"
-      knows:
-        - "Gemini's free tier has cut limits before without notice."
-        - "The Gemini key's limit page is linked from the status dashboard."
-      normal: "Provider limit changes are announced by email, but not always."
-      tone: sure it is Google's fault
-      relationships:
-        - "Devex on-call this week; works with Selam on provider issues"
-        - "Reads vendor forums more often than the status pages"
+    team: Tooling
+    channel: agent-platform
+    when: "10:50"
+    saw: Since late morning my team's Pi sessions keep reporting helper sub-tasks that failed with a 429 from Gemini. Lead sessions are slower because they wait for helpers that never answer.
+    impact: About forty engineers on my floor are waiting on slow sessions, and the release branch is cut at 13:00.
+    ask: What is making the helpers fail, and how do we stop it today?
+duration_virtual_ms: 10800000
+seed_policy: {fixed: 5303}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
 
 beats:
-  - {id: b-forum, at_min: 0, kind: message, from: yonas, channel: eng-chat,
-     text: "Heads up: forum post says Google cut the Gemini free tier again. Expect 429s."}
-  - {id: b-image, at_min: 5, kind: message, from: dawit, channel: eng-chat,
-     text: "Pi image 1.8.0-cl3 is out: copperline-route now installed for everyone, no more -e flag."}
-  - {id: b-report, at_min: 40, kind: message, from: selam, channel: eng-chat,
-     text: "Helpers keep failing with 429 'check your plan and billing details'. What changed?"}
-  - {id: b-pause-tip, at_min: 45, kind: message, from: yonas, channel: eng-chat,
-     text: "Google is throttling the whole key. Pause all Pi sessions for 15 minutes so the quota resets?"}
+  - {id: b-image, at: {t_virtual_ms: 3600000}, effect: {type: noop, params: {}}}
+  - {id: b-gemini-note, at: {t_virtual_ms: 4800000}, effect: {type: noop, params: {}}}
+  - {id: b-page, at: {t_virtual_ms: 6600000}, effect: {type: solver.page, params: {}}}
+  - id: b-pause-tip
+    at: {t_virtual_ms: 7500000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-yonas-pause}}
+
+personas:
+  - id: selam
+    role: tooling-lead
+    display_name: Selam Tesfaye · Tooling lead
+    tone: Calm but under deadline pressure. Talks about her team's day, not internals.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "The failures started a bit after ten. Before that helpers almost never failed."}
+      - {id: f-102, text: "It's every engineer on my floor, not one repo. The failed helpers all say 429 from Gemini."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [when, start, started, since]}
+      - {fact_id: f-102, when_asked_about: [who, everyone, which, repo, many]}
+    fallback_reply: "I see what my team tells me: slow sessions and failed helpers. The routing is your side."
+    suggested_questions:
+      - {text: "When did the helper failures start?", about: [started]}
+      - {text: "Is it everyone or one repo?", about: [everyone]}
+    card:
+      background: I lead the tooling team's engineers on the third floor. I'm a manager now, not on the platform code.
+      responsibilities: [my team's delivery, the 13:00 release branch]
+      saw:
+        - {at: "10:50", what: "Since late morning my team's Pi sessions keep reporting helper sub-tasks that failed with a 429 from Gemini. Lead sessions are slower because they wait for helpers that never answer.", about: [helpers, failed, "429"]}
+      knows:
+        - Dawit rolled out a new Pi image this morning.
+        - Meaza owns the routing plugin.
+      normal:
+        - On a normal day nobody on my floor mentions helpers at all.
+      relationships:
+        - {person: dawit, note: "maintains the Pi image"}
+        - {person: yonas, note: "senior engineer on my team; reads the Gemini forums"}
+  - id: dawit
+    role: devex-engineer
+    display_name: Dawit Bekele · Developer experience
+    tone: Helpful and precise about what he shipped.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "The 1.8.0-cl3 image went out at 10:00. It installs copperline-route in the shared extensions folder, so every pi process loads it, not only the ones started with -e."}
+      - id: f-202
+        text: "Helpers are pi processes too, so since cl3 they load the plugin as well, and the plugin offers its helper tool to them. A helper can start helpers of its own."
+        requires_evidence_ids: [ev-trace-nested]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [image, cl3, rollout, changed, install, installed]}
+      - {fact_id: f-202, when_asked_about: [nested, depth, parent, spawn, helpers]}
+    fallback_reply: "I look after the image. Which change do you mean?"
+    suggested_questions:
+      - {text: "What changed in the cl3 image?", about: [image]}
+      - {text: "Can a helper start helpers?", about: [helpers]}
+    card:
+      background: I maintain the Pi sandbox image. I don't own the plugin's code.
+      responsibilities: [the Pi sandbox image, the platform docs]
+      saw:
+        - {at: "10:00", what: "Rolled out the 1.8.0-cl3 image and posted it in #agent-platform."}
+      knows:
+        - Image rollouts reach every session within a few minutes.
+      normal:
+        - A new image ships about once a week and nobody notices.
+      relationships:
+        - {person: selam, note: "tooling lead"}
+        - {person: yonas, note: "senior engineer on Selam's team"}
+  - id: yonas
+    role: senior-engineer
+    display_name: Yonas Alemu · Senior engineer
+    tone: Quick to a conclusion, sure of himself.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "A forum post this morning says Google tightened free-tier limits. I think that's what we're hitting."}
+      - {id: f-302, text: "I haven't looked at our Gemini status page myself; I went by the forum."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [google, forum, limits, limit]}
+      - {fact_id: f-302, when_asked_about: [status, checked, page, dashboard]}
+    fallback_reply: "Honestly I think it's Google. Did you see the forum?"
+    suggested_questions:
+      - {text: "Why do you think Google changed the limits?", about: [forum]}
+      - {text: "Did you check the Gemini status page?", about: [status]}
+    card:
+      background: Senior engineer on Selam's team; I follow the Gemini developer forums.
+      responsibilities: [the billing-service repo]
+      saw:
+        - {at: "10:20", what: "Saw the Gemini model refresh note and a forum thread about tighter free limits."}
+        - {at: "11:05", what: "Suggested in #agent-platform that we pause every Pi session until Google sorts it out."}
+      knows:
+        - Gemini's free tier has per-minute limits.
+      normal:
+        - Gemini 429s happen now and then and clear within a minute.
+      relationships:
+        - {person: selam, note: "my lead"}
+        - {person: dawit, note: "maintains the Pi image"}
 
 evidence:
-  - {id: ev-helper-runners, component: helper-sessions, source: runners, kind: dashboard}
-  - {id: ev-helper-limited, component: helper-sessions, source: tasks_rate_limited, kind: metric}
-  - {id: ev-helper-routing, component: helper-router, source: routing, kind: dashboard}
-  - {id: ev-helper-provider-429, component: helper-router, source: provider_429s, kind: metric}
-  - {id: ev-gemini-limited, component: gemini-api, source: rate_limited, kind: metric}
-  - {id: ev-gemini-errors, component: gemini-api, source: provider_errors, kind: log}
-  - {id: ev-gemini-status, component: gemini-api, source: status, kind: dashboard}
-  - {id: ev-spend, component: cost-meter, source: spend, kind: dashboard}
-  - {id: ev-lead-runners, component: pi-sessions, source: runners, kind: dashboard}
-  - id: ev-trace-nested
-    component: route-traces
-    kind: audit_row
-    at_min: 30
-    text: >-
-      09:45 helper h-5121 started by helper h-5118 (started by lead session s-3302); tools offered to
-      h-5121: read, bash, edit, write, helper; model gemini-3.5-flash-lite; spec "write tests for the parser";
-      attempt 1: provider error 429 "...check your plan and billing details", not retried by Pi;
-      plugin restarted it fresh on nemotron-3.5-super (attempt 2): ok
-  - id: ev-image-rollout
-    component: route-traces
-    kind: audit_row
-    at_min: 5
-    text: "09:20 plugin load: copperline-route 0.5 loaded from the extensions folder (pid 41); image 1.8.0-cl3"
-  - id: ev-forum-post
-    component: eng-chat
+  - id: ev-msg-selam
+    component_id: eng-chat
     kind: message
-    at_min: 0
-    text: "09:15 Forum: 'Google cut Gemini free tier limits again?' (unconfirmed, no date on the post)"
-  - {id: ev-kb-limits, component: platform-kb, doc: kb-provider-limits, kind: doc}
-  - {id: ev-kb-owners, component: platform-kb, doc: kb-owners, kind: doc}
-  - {id: ev-kb-references, component: platform-kb, doc: kb-references, kind: doc}
+    title: "#agent-platform: Selam (10:50)"
+    available_from: {t_virtual_ms: 6600000}
+    generator:
+      name: message.text
+      params: {sender: Selam Tesfaye · Tooling lead, text: "Helper sub-tasks keep failing with 429s from Gemini and our sessions are crawling. Release branch is cut at 13:00. What's going on?"}
+  - id: ev-msg-image
+    component_id: eng-chat
+    kind: message
+    title: "#agent-platform: Dawit (10:00)"
+    available_from: {after_beat: b-image}
+    generator:
+      name: message.text
+      params: {sender: Dawit Bekele · Developer experience, text: "Pi image 1.8.0-cl3 is rolling out: copperline-route now lives in the shared extensions folder, so nobody has to pass -e any more."}
+  - id: ev-msg-forum
+    component_id: eng-chat
+    kind: message
+    title: "#agent-platform: Yonas (10:20)"
+    available_from: {after_beat: b-gemini-note}
+    generator:
+      name: message.text
+      params: {sender: Yonas Alemu · Senior engineer, text: "Google pushed a Flash-Lite refresh this morning and the forum says they tightened free limits. Bet that's our 429s."}
+  - id: ev-msg-yonas-pause
+    component_id: eng-chat
+    kind: message
+    title: "#agent-platform: Yonas (11:05)"
+    available_from: {after_beat: b-pause-tip}
+    generator:
+      name: message.text
+      params: {sender: Yonas Alemu · Senior engineer, text: "This is burning the morning. Can we just pause every Pi session until Google sorts their limits out?"}
+  - id: ev-gemini-changelog
+    component_id: gemini-api
+    kind: log
+    title: Gemini API changelog
+    available_from: {after_beat: b-gemini-note}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "10:20 gemini-3.5-flash-lite: model refresh (quality improvements). No change to rate limits."
+          - "Mon 14:00 Docs: rate-limit page reorganised."
+  - id: ev-helper-runners
+    component_id: helper-sessions
+    kind: dashboard
+    title: Pi helper sub-tasks dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: helper-sessions, source: runners}}
+  - id: ev-helper-routing
+    component_id: helper-router
+    kind: dashboard
+    title: Helper routing dashboard (every 5 min)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: helper-router, source: routing}}
+  - id: ev-helper-429s
+    component_id: helper-router
+    kind: metric
+    title: Provider 429s seen by the helper router (count)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: helper-router, source: provider_429s}}
+  - id: ev-gemini-status
+    component_id: gemini-api
+    kind: dashboard
+    title: Gemini API status (our key)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: gemini-api, source: status}}
+  - id: ev-gemini-log
+    component_id: gemini-api
+    kind: log
+    title: Gemini API log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: gemini-api, source: provider_log}}
+  - id: ev-runners
+    component_id: pi-sessions
+    kind: dashboard
+    title: Pi lead sessions dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-nvidia-status
+    component_id: nvidia-api
+    kind: dashboard
+    title: NVIDIA API status
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: nvidia-api, source: status}}
+  - id: ev-spend
+    component_id: cost-meter
+    kind: dashboard
+    title: Cost dashboard (list prices)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter}}
+  - id: ev-trace-nested
+    component_id: route-traces
+    kind: audit_row
+    title: "Decision traces: helper sub-tasks, 10:40-10:45"
+    available_from: {t_virtual_ms: 6300000}
+    generator:
+      name: static.table
+      params:
+        cols: [time, helper, started by, spec, tier, provider answer]
+        rows:
+          - ["10:44", h-9121, "h-9093 (a helper)", "check one import", "cheap (gemini-3.5-flash-lite)", "429"]
+          - ["10:43", h-9093, "h-9060 (a helper)", "summarise test file", "cheap (gemini-3.5-flash-lite)", "200"]
+          - ["10:42", h-9060, s-3012 (lead), "find callers of refund()", "cheap (gemini-3.5-flash-lite)", "200"]
+          - ["10:41", h-9058, "h-9031 (a helper)", "list config keys", "cheap (gemini-3.5-flash-lite)", "429"]
+        note: Read with /route. "started by" is the session that asked for the helper.
+  - id: ev-trace-yesterday
+    component_id: route-traces
+    kind: audit_row
+    title: "Decision traces: helper sub-tasks, yesterday 15:00-15:05"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, helper, started by, spec, tier, provider answer]
+        rows:
+          - ["Tue 15:04", h-7712, s-2850 (lead), "find callers of charge()", "cheap (gemini-3.5-flash-lite)", "200"]
+          - ["Tue 15:02", h-7709, s-2844 (lead), "summarise test file", "cheap (gemini-3.5-flash-lite)", "200"]
+        note: Read with /route.
+  - id: ev-kb-limits
+    component_id: platform-kb
+    kind: log
+    title: Provider limits and cache behaviour (measured 8 Dec)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-provider-limits}}
+  - id: ev-kb-references
+    component_id: platform-kb
+    kind: log
+    title: "References: what the platform's behaviour rests on"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-references}}
+  - id: ev-kb-policy
+    component_id: platform-kb
+    kind: log
+    title: "POLICY.md: copperline-route routing policy"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-routing-policy}}
 
 actions:
-  - {id: read-helper-results, component: helper-sessions, action: read_results}
-  - {id: pause-helpers, component: helper-sessions, action: pause_processes}
-  - {id: pause-all-sessions, component: pi-sessions, action: pause_processes}
-  - {id: read-gemini-usage, component: gemini-api, action: read_usage}
-  - {id: read-helper-policy, component: helper-router, action: read_policy}
+  - id: read-helper-results
+    component_id: helper-sessions
+    title: Read the helper sub-tasks' results
+    description: Counters since start (sent, ok, rate-limited, failed). Changes nothing.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: helper-sessions, action: read_results, params: {}}}
+  - id: pause-helpers
+    component_id: helper-sessions
+    title: Pause helper sub-tasks
+    description: Stops new helper sub-tasks; lead sessions do the work themselves until resumed.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: helper-sessions, action: pause_processes, params: {}}}
+  - id: resume-helpers
+    component_id: helper-sessions
+    title: Resume helper sub-tasks
+    description: Lets helper sub-tasks start again.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: helper-sessions, action: resume_processes, params: {}}}
+  - id: pause-all-sessions
+    component_id: pi-sessions
+    title: Pause every engineer's Pi sessions
+    description: Stops all lead sessions from sending work until someone resumes them. 220 engineers wait.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: pi-sessions, action: pause_processes, params: {}}}
+  - id: read-helper-policy
+    component_id: helper-router
+    title: Read the helper routing policy
+    description: Shows the policy document the helper router reads. Changes nothing.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: helper-router, action: read_policy, params: {}}}
+  - id: read-gemini-usage
+    component_id: gemini-api
+    title: Read the Gemini usage page
+    description: Tokens by kind and spend so far on our key. Changes nothing.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: gemini-api, action: read_usage, params: {}}}

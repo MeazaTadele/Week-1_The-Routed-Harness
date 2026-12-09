@@ -412,3 +412,15 @@ Meaza did not know which way to go and asked for Claude's recommendation; she ac
 - Harbor loads the plugin with `--extension` through a small custom Harbor agent, option (1). This closes the open decision "How the plugin gets loaded in a Harbor run". Why: it is explicit and easy to prove in a trace, which the brief requires.
 - Add two checks: the plugin refuses a policy with no floors (closes the fix waiting in `KNOWN_GAPS.md`), and a helper is never offered the helper tool.
 - Numbers: floors-quietly-off 0.05, helpers-spawn-helpers 0.1, gemini-limit-billing 0.65. If the two checks are not built, the first two should have been about 0.15 and 0.25; that is a risk to the Brier score, written down in the reasons.
+
+## Challenge · 9 Dec 2026 · Scenario files were in the wrong format
+
+- **What happened:** the "1 world issue" message from Import & check hid the real problem. A test save listed the errors: our `scenario.yaml` files used field names Sim Hours does not accept (`people` instead of `personas`, `duration_min` instead of `duration_virtual_ms`, beats without `at` and `effect`, and more). They had been written from a guess because no example was visible.
+- **How it was handled:** rewrote all three scenarios (public half, sealed half and rubric) in the real v2 format, using the scenario-author skill Meaza uploaded and the components' published interfaces. A local copy of the skill's checker passed them. All three were then saved as drafts in Sim Hours, which compiles them, so the format is accepted. The story, root causes, decoys and unsafe moves did not change.
+- **Still open:** Admission (the six checks) has to be started from the website's Check, because the connector's check still answers "1 world issue".
+
+## Proposed (needs Meaza's OK) · 9 Dec 2026 · Scenario 3's correct play now pauses helpers
+
+- **Why:** Sim Hours requires every scenario to have a "fix check", a state that is wrong at the page and right after the correct play. A play that only reads and changes nothing cannot pass that rule.
+- **Change:** the correct play is now: read the Gemini usage page, pause the helper sessions, read the helper results. The fix check is "no helper task hit the limit in the last 5 minutes".
+- **Alternative:** rebuild Scenario 3 around a different Gemini fault (renamed usage fields, fixed by pinning the API version). That would change the story the PREDICTIONS.md reason describes, so it was not chosen without Meaza.

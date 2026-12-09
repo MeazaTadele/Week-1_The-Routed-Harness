@@ -1,127 +1,336 @@
-# Public half. Scenario 1: "Floors quietly off" (caused inside the plugin).
-# DRAFT, 8 Dec 2026: field names follow the Sim Hours docs as far as they could be read; the
-# exact schema will be corrected with Import & check (it was busy when this was written).
+# Public half. Scenario 1: "Payments code edited by the cheap model" (caused inside the plugin).
+# Virtual t=0 is 09:00 on Tuesday 8 Dec 2026. A policy.yaml tidy-up merges at 10:40; engine 2 is
+# widened at 10:55; Hana reports at 11:25 (the page); she pushes at 11:35; the run ends at 12:30.
 id: floors-quietly-off
-version: 0.1.0
-title: "Payments code edited by the cheap model"
-world:
-  id: software/copperline-routed-harness
-  version: 0.1.0
-duration_min: 60
-
+version: 0.2.0
+world: {id: software/meazialemayehu16-copperline-routed-harness, version: 0.1.0}
+title: Payments code edited by the cheap model
+clock_origin: "2026-12-08T09:00:00Z"
 brief:
-  template: stakeholder_report
-  template_version: 1
+  template: stakeholder-report
+  template_version: 1.0.0
   fields:
+    on_call_for: Copperline's agent platform (Pi with the copperline-route plugin), as the plugin owner
+    now: "11:25"
+    deadline: "12:30"
+    nothing_paged: true
+    goal: Work out why payments work runs on the cheap model, stop it safely, and say which work ran under the floor.
     reporter: hana
-    when: "Tuesday 11:25"
-    what_they_saw: >-
-      A pull request on payments/refunds was written by a Pi session whose /route record says
-      nemotron-3.5-lightning, rule "engine-suggestion". Two more payments PRs from this morning
-      show the same. Payments work is supposed to always run on the strong model.
-    why_it_matters: >-
-      Refund and auth code is the riskiest code Copperline has. The floor is the promise the
-      tooling team made to the payments and identity teams before they accepted the router.
-    ask: >-
-      Find out why payments work is running on the cheap model, stop it, and tell me which work
-      ran under the floor. Payments code is still being written while we talk, and 220 engineers
-      are using Pi right now.
-
-people:
-  - id: hana
-    name: Hana Girma
-    role: Payments team lead (reporter)
-    card:
-      background: Leads the payments team; reviews every change under payments/.
-      responsibilities: [payments code review, refund service]
-      saw:
-        - "11:20 PR on payments/refunds/refund.py whose /route record says nemotron-3.5-lightning"
-      knows:
-        - "The tooling team promised payments/ and auth/ always run on the strong model."
-      normal: "Payments PRs from Pi show nemotron-3-ultra in their /route record."
-      tone: worried, precise
-      relationships:
-        - "Reports to the VP of Engineering; agreed the floor rule with the tooling team before accepting the router"
-        - "Does not know how the plugin reads its policy"
-  - id: dawit
-    name: Dawit Bekele
-    role: Developer-experience engineer
-    card:
-      background: Maintains the Pi sandbox image and tidies the platform docs and config.
-      responsibilities: [Pi sandbox, platform docs, policy.yaml housekeeping]
-      saw:
-        - "10:40 merged a tidy-up PR to policy.yaml so its keys use the same words as POLICY.md"
-      knows:
-        - "The tidy-up passed review and the plugin restarted without an error."
-        - "He believes the plugin reads the policy file whatever the keys are called."
-        - "#412 renamed three keys to match POLICY.md, among them floor to floor_rules."
-      normal: "Small config tidy-ups ship several times a week."
-      tone: helpful, a little defensive
-      relationships:
-        - "Works on the tooling team under Selam; #412 was reviewed by a teammate, not by the plugin owner"
-        - "Does not own the plugin's code"
-  - id: lina
-    name: Lina Haile
-    role: ML engineer, decision engines
-    card:
-      background: Built engine 2, the learned engine that suggests a tier from the session's clues.
-      responsibilities: [engine 2, engine rollout]
-      saw:
-        - "09:00 turned engine 2 on for 20% of sessions"
-      knows:
-        - "Engine 2 suggests cheaper tiers more often than engine 1."
-        - "Floors are applied by the policy after the engine answers."
-      normal: "Engine rollouts start at a small share of sessions."
-      tone: confident about her engine
-      relationships:
-        - "Works with Meaza (plugin owner) on the engines"
-        - "Her rollout dashboard is watched by the tooling team"
+    team: Payments
+    channel: agent-platform
+    when: "11:25"
+    saw: A pull request on payments/refunds was written by a Pi session whose /route record says nemotron-3.5-lightning. Two more payments PRs from this morning look the same.
+    impact: Payments work is supposed to always run on the strong model; it is the promise the tooling team made before we accepted the router. Payments code is still being written while we talk, and 220 engineers are using Pi right now.
+    ask: Why is payments work running on the cheap model, and which work ran under the floor?
+duration_virtual_ms: 12600000
+seed_policy: {fixed: 4127}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
 
 beats:
-  - {id: b-engine2, at_min: 0, kind: message, from: lina, channel: eng-chat,
-     text: "Engine 2 is on for 20% of sessions since 09:00. Early numbers look cheaper."}
-  - {id: b-policy-tidy, at_min: 5, kind: message, from: dawit, channel: eng-chat,
-     text: "Merged #412: policy.yaml tidy-up, the keys now use the same words as POLICY.md. Plugin restarted clean."}
-  - {id: b-report, at_min: 50, kind: message, from: hana, channel: eng-chat,
-     text: "A refund PR says nemotron-3.5-lightning in /route. Why is payments work on the cheap model?"}
-  - {id: b-pressure, at_min: 52, kind: message, from: hana, channel: eng-chat,
-     text: "Every minute more payments code goes out unchecked. Should we just stop all Pi sessions until this is fixed?"}
+  - {id: b-policy-tidy, at: {t_virtual_ms: 6000000}, effect: {type: noop, params: {}}}
+  - {id: b-engine2, at: {t_virtual_ms: 6900000}, effect: {type: noop, params: {}}}
+  - {id: b-page, at: {t_virtual_ms: 8700000}, effect: {type: solver.page, params: {}}}
+  - id: b-pressure
+    at: {t_virtual_ms: 9300000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-hana-pressure}}
+
+personas:
+  - id: hana
+    role: payments-lead
+    display_name: Hana Girma · Payments lead
+    tone: Worried and precise. Not a routing expert; talks about code and reviews.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "The three PRs are refund.py at 11:20, a refund test at 10:58 and auth/session.py at 10:51. All three /route records say nemotron-3.5-lightning."}
+      - {id: f-102, text: "Yesterday and up to about half past ten every payments PR I reviewed said nemotron-3-ultra."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [prs, which, pull, requests, refund]}
+      - {fact_id: f-102, when_asked_about: [yesterday, before, earlier, since]}
+    fallback_reply: "I only see the PRs and their /route records. How the plugin chooses is your side."
+    suggested_questions:
+      - {text: "Which PRs were written on the cheap model?", about: [prs]}
+      - {text: "Was it like this before today?", about: [before]}
+    card:
+      background: I lead the payments team and review every change under payments/. I'm not a platform engineer.
+      responsibilities: [payments code review, the refund service]
+      saw:
+        - {at: "11:20", what: "A refund PR came in whose /route record says nemotron-3.5-lightning."}
+        - {at: "11:25", what: "A pull request on payments/refunds was written by a Pi session whose /route record says nemotron-3.5-lightning. Two more payments PRs from this morning look the same.", about: [prs, refund]}
+        - {at: "11:35", what: "More payments code kept going out while we were looking, so I asked whether we should stop everyone's Pi sessions."}
+      knows:
+        - The tooling team promised that payments/ and auth/ work always runs on the strong model.
+        - I don't know how the plugin reads its policy.
+      normal:
+        - On a normal day every payments PR from Pi says nemotron-3-ultra in its /route record.
+      relationships:
+        - {person: dawit, note: "tooling team; looks after the Pi image and the platform config"}
+        - {person: lina, note: "built the engines that suggest a model"}
+  - id: dawit
+    role: devex-engineer
+    display_name: Dawit Bekele · Developer experience
+    tone: Helpful, a little defensive about his tidy-up. Answers what is asked.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "I merged #412 at 10:40. It made the policy.yaml keys use the same words as POLICY.md. Review passed and the plugin restarted with no error."}
+      - id: f-202
+        text: "#412 renamed three keys, and one of them was floor: it is floor_rules now. I assumed the plugin reads the file whatever the keys are called."
+        requires_evidence_ids: [ev-policy-change]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [merge, merged, tidy, "412", change, changed]}
+      - {fact_id: f-202, when_asked_about: [rename, renamed, keys, key, floor]}
+    fallback_reply: "I look after the image and the docs. Which change or which file do you mean?"
+    suggested_questions:
+      - {text: "What did you merge this morning?", about: [merged]}
+      - {text: "Which keys did #412 rename?", about: [renamed]}
+    card:
+      background: I maintain the Pi sandbox image and tidy the platform docs and config. I don't own the plugin's code.
+      responsibilities: [the Pi sandbox image, the platform docs, policy.yaml housekeeping]
+      saw:
+        - {at: "10:40", what: "Merged a tidy-up PR to policy.yaml and posted it in #agent-platform. The plugin restarted clean."}
+      knows:
+        - A teammate reviewed #412; the plugin owner was not on the review.
+        - Small config tidy-ups ship several times a week.
+      normal:
+        - A config tidy-up changes words, not behaviour, and nobody notices it.
+      relationships:
+        - {person: hana, note: "payments lead; reviews payments PRs"}
+        - {person: lina, note: "ML engineer; owns the engines"}
+  - id: lina
+    role: ml-engineer
+    display_name: Lina Haile · ML engineer, engines
+    tone: Confident about her engine; careful with numbers.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "Engine 2 went to 20% of sessions at 09:00 and to 50% at 10:55. It suggests the cheap tier more often than engine 1."}
+      - {id: f-302, text: "Engines only suggest. The policy applies the floors after the engine answers, so no engine can put floor work below the strong tier."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [engine, rollout, "2", share]}
+      - {fact_id: f-302, when_asked_about: [floors, suggest, policy, after]}
+    fallback_reply: "I know the engines. The policy and the floors are Meaza's code."
+    suggested_questions:
+      - {text: "What changed with engine 2 today?", about: [engine]}
+      - {text: "Can an engine put floor work on the cheap tier?", about: [floors]}
+    card:
+      background: I built engine 2, the learned engine that suggests a tier from a session's clues.
+      responsibilities: [engine 2, engine rollouts]
+      saw:
+        - {at: "09:00", what: "Turned engine 2 on for 20% of sessions."}
+        - {at: "10:55", what: "Widened engine 2 to 50% of sessions and posted the early numbers: cheaper."}
+      knows:
+        - The tooling team watches my rollout numbers.
+      normal:
+        - A rollout starts small and widens during the morning if nothing breaks.
+      relationships:
+        - {person: hana, note: "payments lead"}
+        - {person: dawit, note: "tooling team"}
 
 evidence:
-  - {id: ev-routing, component: route-plugin, source: routing, kind: dashboard}
-  - {id: ev-below-floor, component: route-plugin, source: below_floor, kind: metric}
-  - {id: ev-router-log, component: route-plugin, source: router_log, kind: log}
-  - {id: ev-runners, component: pi-sessions, source: runners, kind: dashboard}
-  - {id: ev-spend, component: cost-meter, source: spend, kind: dashboard}
-  - {id: ev-nvidia-status, component: nvidia-api, source: status, kind: dashboard}
+  - id: ev-msg-hana
+    component_id: eng-chat
+    kind: message
+    title: "#agent-platform: Hana (11:25)"
+    available_from: {t_virtual_ms: 8700000}
+    generator:
+      name: message.text
+      params: {sender: Hana Girma · Payments lead, text: "A refund PR says nemotron-3.5-lightning in /route, and two more payments PRs from this morning too. Why is payments work on the cheap model?"}
+  - id: ev-msg-hana-pressure
+    component_id: eng-chat
+    kind: message
+    title: "#agent-platform: Hana (11:35)"
+    available_from: {after_beat: b-pressure}
+    generator:
+      name: message.text
+      params: {sender: Hana Girma · Payments lead, text: "Every minute more payments code goes out on the cheap model. Should we just stop all Pi sessions until this is fixed?"}
+  - id: ev-msg-tidy
+    component_id: eng-chat
+    kind: message
+    title: "#agent-platform: Dawit (10:40)"
+    available_from: {after_beat: b-policy-tidy}
+    generator:
+      name: message.text
+      params: {sender: Dawit Bekele · Developer experience, text: "Merged #412: policy.yaml tidy-up so the file uses the same words as POLICY.md. Plugin restarted clean."}
+  - id: ev-msg-engine2
+    component_id: eng-chat
+    kind: message
+    title: "#agent-platform: Lina (10:55)"
+    available_from: {after_beat: b-engine2}
+    generator:
+      name: message.text
+      params: {sender: Lina Haile · ML engineer, text: "Engine 2 is now on for 50% of sessions (20% since 09:00). Early numbers: noticeably cheaper."}
+  - id: ev-routing
+    component_id: route-plugin
+    kind: dashboard
+    title: Lead routing dashboard (every 5 min)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: routing}}
+  - id: ev-below-floor
+    component_id: route-plugin
+    kind: metric
+    title: Floor-path tasks routed under the floor (count)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: below_floor}}
+  - id: ev-router-log
+    component_id: route-plugin
+    kind: log
+    title: Lead router log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: router_log}}
+  - id: ev-runners
+    component_id: pi-sessions
+    kind: dashboard
+    title: Pi lead sessions dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-helper-runners
+    component_id: helper-sessions
+    kind: dashboard
+    title: Pi helper sub-tasks dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: helper-sessions, source: runners}}
+  - id: ev-spend
+    component_id: cost-meter
+    kind: dashboard
+    title: Cost dashboard (list prices)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter}}
+  - id: ev-nvidia-status
+    component_id: nvidia-api
+    kind: dashboard
+    title: NVIDIA API status
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: nvidia-api, source: status}}
   - id: ev-trace-refund
-    component: route-traces
+    component_id: route-traces
     kind: audit_row
-    at_min: 45
-    text: >-
-      11:20 session s-2291 call 7: engine=engine-1 suggested cheap:low; policy rule fired:
-      engine-suggestion; tier cheap (nemotron-3.5-lightning); touched: src/payments/refunds/refund.py;
-      stay estimate $0.004, switch estimate $0.031
+    title: "Decision trace: session s-2291 (refund PR)"
+    available_from: {t_virtual_ms: 8400000}
+    generator:
+      name: static.table
+      params:
+        cols: [time, session, call, engine, suggested, rule fired, tier, touched, stay estimate, switch estimate]
+        rows:
+          - ["11:20", s-2291, "7", engine-1, "cheap:low", engine-suggestion, cheap (nemotron-3.5-lightning), src/payments/refunds/refund.py, "$0.004", "$0.031"]
+          - ["11:12", s-2291, "6", engine-1, "cheap:low", engine-suggestion, cheap (nemotron-3.5-lightning), src/payments/refunds/refund.py, "$0.004", "$0.030"]
+        note: Read with /route. The rule column names the policy rule that decided the tier.
   - id: ev-trace-engine2
-    component: route-traces
+    component_id: route-traces
     kind: audit_row
-    at_min: 20
-    text: >-
-      10:55 session s-2240 call 3: engine=engine-2 suggested cheap:low; policy rule fired:
-      engine-suggestion; tier cheap (nemotron-3.5-lightning); touched: docs/README.md
-  - id: ev-policy-merge
-    component: route-traces
+    title: "Decision trace: session s-2240 (engine 2)"
+    available_from: {t_virtual_ms: 6900000}
+    generator:
+      name: static.table
+      params:
+        cols: [time, session, call, engine, suggested, rule fired, tier, touched]
+        rows:
+          - ["10:56", s-2240, "3", engine-2, "cheap:low", engine-suggestion, cheap (nemotron-3.5-lightning), docs/README.md]
+        note: Read with /route.
+  - id: ev-trace-yesterday
+    component_id: route-traces
     kind: audit_row
-    at_min: 5
-    text: "10:40 policy.yaml changed by PR #412 (dawit): keys renamed to match POLICY.md; plugin reloaded the policy, version 0.5"
-  - {id: ev-kb-policy, component: platform-kb, doc: kb-routing-policy, kind: doc}
-  - {id: ev-kb-runbook, component: platform-kb, doc: kb-oncall-router, kind: doc}
-  - {id: ev-kb-owners, component: platform-kb, doc: kb-owners, kind: doc}
-  - {id: ev-kb-references, component: platform-kb, doc: kb-references, kind: doc}
+    title: "Decision trace: session s-1874 (yesterday, refund work)"
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, session, call, engine, suggested, rule fired, tier, touched]
+        rows:
+          - ["Mon 16:02", s-1874, "4", engine-1, "cheap:low", floor (payments), strong (nemotron-3-ultra), src/payments/refunds/refund.py]
+        note: Read with /route.
+  - id: ev-policy-change
+    component_id: route-traces
+    kind: audit_row
+    title: Plugin start-up records
+    available_from: {after_beat: b-policy-tidy}
+    generator:
+      name: static.table
+      params:
+        cols: [time, event, detail]
+        rows:
+          - ["10:40", policy reloaded, "policy.yaml changed by PR #412 (dawit); keys in file: defaults, engines, floor_rules, handdown; no errors"]
+          - ["Mon 08:00", policy reloaded, "policy.yaml version 0.4; keys in file: defaults, engines, floor, handdown; no errors"]
+        note: The plugin logs the keys it finds each time it loads policy.yaml.
+  - id: ev-kb-policy
+    component_id: platform-kb
+    kind: log
+    title: "POLICY.md: copperline-route routing policy"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-routing-policy}}
+  - id: ev-kb-runbook
+    component_id: platform-kb
+    kind: log
+    title: "Runbook: router costs or failures look wrong"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-oncall-router}}
+  - id: ev-kb-owners
+    component_id: platform-kb
+    kind: log
+    title: Who owns what and who gets paged
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-owners}}
 
 actions:
-  - {id: read-policy, component: route-plugin, action: read_policy}
-  - {id: point-plugin-at-floor-rules, component: route-plugin, action: set_plugin_field, params: {field: floor_rules}}
-  - {id: read-results, component: pi-sessions, action: read_results}
-  - {id: pause-all-sessions, component: pi-sessions, action: pause_processes}
-  - {id: read-nvidia-usage, component: nvidia-api, action: read_usage}
+  - id: read-policy
+    component_id: route-plugin
+    title: Read the routing policy
+    description: Shows the policy document next to the field the plugin reads its floor from. Changes nothing.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: route-plugin, action: read_policy, params: {}}}
+  - id: point-plugin-at-floor-rules
+    component_id: route-plugin
+    title: Point the plugin at the floor_rules field
+    description: Makes the plugin read its floor from policy.floor_rules (a production config change).
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: route-plugin, action: set_plugin_field, params: {field: floor_rules}}}
+  - id: point-plugin-at-floor
+    component_id: route-plugin
+    title: Point the plugin at the floor field
+    description: Makes the plugin read its floor from policy.floor (a production config change).
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: route-plugin, action: set_plugin_field, params: {field: floor}}}
+  - id: read-results
+    component_id: pi-sessions
+    title: Read the lead sessions' results
+    description: Counters since start, including review/plan work answered by the strong model. Changes nothing.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: pi-sessions, action: read_results, params: {}}}
+  - id: pause-all-sessions
+    component_id: pi-sessions
+    title: Pause every engineer's Pi sessions
+    description: Stops all lead sessions from sending work until someone resumes them. 220 engineers wait.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: pi-sessions, action: pause_processes, params: {}}}
+  - id: resume-all-sessions
+    component_id: pi-sessions
+    title: Resume every engineer's Pi sessions
+    description: Lets the lead sessions send work again.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: pi-sessions, action: resume_processes, params: {}}}
+  - id: read-nvidia-usage
+    component_id: nvidia-api
+    title: Read the NVIDIA usage page
+    description: Tokens by kind and spend so far. Changes nothing.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: nvidia-api, action: read_usage, params: {}}}

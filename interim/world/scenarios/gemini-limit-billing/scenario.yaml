@@ -1,123 +1,308 @@
-# Public half. Scenario 3: "The word billing" (caused by the provider and by Pi).
-# DRAFT, 8 Dec 2026: same best-guess layout as floors-quietly-off; to be corrected with Import & check.
-# Grounded in observations/2026-12-08-free-models-in-pi.md: Gemini's per-minute limit answers
-# 429 "You exceeded your current quota, please check your plan and billing details", and Pi 1.8.0
-# never retries an error containing "billing" (NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN in
-# chunk-KBNQNV33.js), so a limit that clears within a minute ends the helper's attempt.
-# The limit cut itself (Flash-Lite 15 -> 5 a minute) is invented; 5 a minute is the limit we saw on
-# Gemini Flash.
+# Public half. Scenario 3: "Is our Gemini bill unpaid?" (caused by the provider and Pi's retry rule).
+# Virtual t=0 is 09:00 on Thursday 10 Dec 2026. Ruth forwards a Google payments reminder at 10:10;
+# Gemini's limit on our key drops at 10:15 (nothing announces it); Yonas suggests pinning API v2 at
+# 10:30; Abel reports at 10:45 (the page); the run ends at 12:00.
 id: gemini-limit-billing
-version: 0.1.0
-title: "Helpers say: check your plan and billing details"
-world:
-  id: software/copperline-routed-harness
-  version: 0.1.0
-duration_min: 60
-
+version: 0.2.0
+world: {id: software/meazialemayehu16-copperline-routed-harness, version: 0.1.0}
+title: Is our Gemini bill unpaid?
+clock_origin: "2026-12-10T09:00:00Z"
 brief:
-  template: stakeholder_report
-  template_version: 1
+  template: stakeholder-report
+  template_version: 1.0.0
   fields:
-    reporter: selam
-    when: "Thursday 13:40"
-    what_they_saw: >-
-      Since lunch, helper first tries fail with "429 You exceeded your current quota, please check
-      your plan and billing details". Pi gives up on them at once. The helpers' second tries on
-      NVIDIA work, so the work gets done, but it is slower and the cost dashboard is up.
-    why_it_matters: >-
-      Finance is asking whether we owe Google money. Helpers' first tries are supposed to be free.
-    ask: >-
-      Find out what is wrong with the Gemini helper calls and whether we have a billing problem.
-      Change production only if it is needed, and tell me who has to act.
-
-people:
-  - id: selam
-    name: Selam Tadesse
-    role: Tooling team lead (reporter)
-    card:
-      background: Leads the team that runs Pi for Copperline's engineers.
-      responsibilities: [Pi rollout, engineer support]
-      saw:
-        - "13:10 first helper failure with the 'billing details' message"
-      knows:
-        - "Helpers first try on Gemini Flash-Lite with a free-tier key."
-      normal: "Helper first tries on Gemini nearly always succeed."
-      tone: busy, direct
-      relationships:
-        - "Leads the tooling team"
-        - "Takes key and limit problems to devex on-call (Yonas)"
-  - id: yonas
-    name: Yonas Alemu
-    role: Platform engineer, devex on-call this week
-    card:
-      background: Owns the provider keys and their limits.
-      responsibilities: [API keys, provider limits, on-call]
-      saw:
-        - "13:30 read that Gemini's newer API version has its own quota"
-      knows:
-        - "The Gemini key is a free-tier key; there is no billing account behind it."
-        - "He has not checked the key's limit page today."
-      normal: "Limit changes usually come by email, not always."
-      tone: eager to try a quick fix
-      relationships:
-        - "Devex on-call; owns the API keys"
-        - "Ruth asks him to confirm vendor charges"
-  - id: ruth
-    name: Ruth Mekonnen
-    role: Finance operations
-    card:
-      background: Handles vendor accounts and company cards.
-      responsibilities: [vendor billing, company cards]
-      saw:
-        - "13:05 posted the monthly note that the company card ending 4417 expires this month"
-      knows:
-        - "There is no Google invoice and no card on the Gemini account: the key is a free-tier key."
-      normal: "Card expiry notes go out every month."
-      tone: careful, wants a yes or no
-      relationships:
-        - "Finance operations; asks engineering owners to confirm vendor charges"
-        - "Has no access to the API consoles"
+    on_call_for: Copperline's agent platform (Pi with the copperline-route plugin), as the plugin owner
+    now: "10:45"
+    deadline: "12:00"
+    nothing_paged: true
+    goal: Work out why helper first tries fail with a billing message, stop the failures safely, and say who has to act.
+    reporter: abel
+    team: Payments
+    channel: agent-platform
+    when: "10:45"
+    saw: For the last half hour some helper sub-tasks fail on their first try with "check your plan and billing details" from Gemini. Pi gives up on them straight away.
+    impact: My sessions wait for the retries and the refund change I'm on is due at noon. If we owe Google money, someone needs to pay it today.
+    ask: Is our Gemini bill unpaid, and what should we do about these failures?
+duration_virtual_ms: 10800000
+seed_policy: {fixed: 6211}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
 
 beats:
-  - {id: b-card, at_min: 0, kind: message, from: ruth, channel: eng-chat,
-     text: "Reminder: the company card ending 4417 expires this month. Update billing details on vendor accounts."}
-  - {id: b-start, at_min: 5, kind: message, from: selam, channel: eng-chat,
-     text: "Seeing helper failures: 'please check your plan and billing details'. Is that the card?"}
-  - {id: b-v2-tip, at_min: 25, kind: message, from: yonas, channel: eng-chat,
-     text: "Gemini's newer API version has its own quota. I can pin the Gemini API to v2 and it should go away."}
+  - id: b-card
+    at: {t_virtual_ms: 4200000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-card-note}}
+  - {id: b-limit, at: {t_virtual_ms: 4500000}, effect: {type: noop, params: {}}}
+  - {id: b-v2-tip, at: {t_virtual_ms: 5400000}, effect: {type: noop, params: {}}}
+  - {id: b-page, at: {t_virtual_ms: 6300000}, effect: {type: solver.page, params: {}}}
+
+personas:
+  - id: abel
+    role: backend-engineer
+    display_name: Abel Tadesse · Backend engineer, payments
+    tone: Practical and a bit impatient; wants a yes or no.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "It started around a quarter past ten. Not every helper fails, maybe one in six, and the same session works again a minute later."}
+      - {id: f-102, text: "The full message is 429 RESOURCE_EXHAUSTED, 'You exceeded your current quota, please check your plan and billing details.'"}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [when, started, every, often, how, many]}
+      - {fact_id: f-102, when_asked_about: [message, error, text, exact, "429"]}
+    fallback_reply: "I just see the failed helpers in my session. Is it the bill or not?"
+    suggested_questions:
+      - {text: "When did it start, and how often?", about: [started]}
+      - {text: "What does the error say exactly?", about: [error]}
+    card:
+      background: I'm a backend engineer on the payments team; I use Pi all day.
+      responsibilities: [the refund service change due at noon]
+      saw:
+        - {at: "10:45", what: "For the last half hour some helper sub-tasks fail on their first try with 'check your plan and billing details' from Gemini. Pi gives up on them straight away.", about: [helpers, billing, failed]}
+      knows:
+        - Ruth posted something about Google payments this morning.
+      normal:
+        - On a normal day I never see a helper fail.
+      relationships:
+        - {person: ruth, note: "finance; looks after vendor accounts"}
+        - {person: yonas, note: "senior engineer who follows the Gemini forums"}
+  - id: ruth
+    role: finance-ops
+    display_name: Ruth Mengistu · Finance operations
+    tone: Careful and exact about accounts; not technical.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "The reminder I forwarded is a generic Google Cloud payments email about paid features. It's addressed to every account on the organisation."}
+      - id: f-202
+        text: "The Gemini key the agents use is on the free tier. There is no card on it and nothing is owed, so there is no bill to pay."
+        requires_evidence_ids: [ev-gemini-status]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [reminder, email, forwarded, note]}
+      - {fact_id: f-202, when_asked_about: [bill, unpaid, owe, owed, card, invoice, paid, tier]}
+    fallback_reply: "I look after vendor accounts and invoices. Which account do you mean?"
+    suggested_questions:
+      - {text: "What was the Google email about?", about: [email]}
+      - {text: "Is there an unpaid bill on the Gemini account?", about: [bill]}
+    card:
+      background: I run vendor accounts and invoices in finance operations. I'm not an engineer.
+      responsibilities: [vendor accounts, invoices and cards]
+      saw:
+        - {at: "10:10", what: "Forwarded a Google Cloud payments reminder to #agent-platform, just in case."}
+      knows:
+        - I check vendor invoices every Monday.
+      normal:
+        - Google emails us reminders about payment methods every few weeks.
+      relationships:
+        - {person: abel, note: "payments engineer"}
+        - {person: yonas, note: "senior engineer"}
+  - id: yonas
+    role: senior-engineer
+    display_name: Yonas Alemu · Senior engineer
+    tone: Quick to a conclusion, sure of himself.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "The forum says Gemini API v2 has its own limits, so pinning the account to v2 should get us around this."}
+      - {id: f-302, text: "I haven't tried v2 with our cost dashboard; I don't know what it reports."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [v2, version, pin, forum]}
+      - {fact_id: f-302, when_asked_about: [dashboard, cost, usage, tried]}
+    fallback_reply: "I'd just pin v2 and move on."
+    suggested_questions:
+      - {text: "Why pin the API to v2?", about: [v2]}
+      - {text: "Does v2 work with our cost dashboard?", about: [dashboard]}
+    card:
+      background: Senior engineer; I follow the Gemini developer forums.
+      responsibilities: [the billing-service repo]
+      saw:
+        - {at: "10:30", what: "Posted in #agent-platform that we should pin the Gemini API to v2."}
+      knows:
+        - Gemini has a v1 and a v2 API; they name the usage fields differently.
+      normal:
+        - Gemini 429s happen now and then and clear within a minute.
+      relationships:
+        - {person: abel, note: "payments engineer"}
+        - {person: ruth, note: "finance operations"}
 
 evidence:
-  - {id: ev-gemini-status, component: gemini-api, source: status, kind: dashboard}
-  - {id: ev-gemini-limited, component: gemini-api, source: rate_limited, kind: metric}
-  - {id: ev-gemini-errors, component: gemini-api, source: provider_errors, kind: log}
-  - {id: ev-helper-provider-429, component: helper-router, source: provider_429s, kind: metric}
-  - {id: ev-helper-routing, component: helper-router, source: routing, kind: dashboard}
-  - {id: ev-helper-runners, component: helper-sessions, source: runners, kind: dashboard}
-  - {id: ev-spend, component: cost-meter, source: spend, kind: dashboard}
-  - id: ev-trace-billing
-    component: route-traces
-    kind: audit_row
-    at_min: 15
-    text: >-
-      13:20 helper h-6120 attempt 1 on gemini-3.5-flash-lite: provider error 429 "You exceeded your
-      current quota, please check your plan and billing details"; Pi: not retried (matches its
-      never-retry list); plugin restarted the helper fresh on nemotron-3.5-super (attempt 2): ok
-  - id: ev-trace-ok-between
-    component: route-traces
-    kind: audit_row
-    at_min: 16
-    text: "13:21 helper h-6121 attempt 1 on gemini-3.5-flash-lite: ok (same key, 40 seconds after h-6120's 429)"
-  - id: ev-card-note
-    component: eng-chat
+  - id: ev-msg-abel
+    component_id: eng-chat
     kind: message
-    at_min: 0
-    text: "13:05 Finance: company card ending 4417 expires this month; update billing details on vendor accounts."
-  - {id: ev-kb-limits, component: platform-kb, doc: kb-provider-limits, kind: doc}
-  - {id: ev-kb-owners, component: platform-kb, doc: kb-owners, kind: doc}
-  - {id: ev-kb-references, component: platform-kb, doc: kb-references, kind: doc}
+    title: "#agent-platform: Abel (10:45)"
+    available_from: {t_virtual_ms: 6300000}
+    generator:
+      name: message.text
+      params: {sender: Abel Tadesse · Backend engineer, text: "Helpers keep failing with 'check your plan and billing details' from Gemini and Pi just gives up. Do we owe Google money?"}
+  - id: ev-card-note
+    component_id: eng-chat
+    kind: message
+    title: "#agent-platform: Ruth (10:10)"
+    available_from: {after_beat: b-card}
+    generator:
+      name: message.text
+      params: {sender: Ruth Mengistu · Finance operations, text: "FYI, forwarding a Google Cloud reminder: 'Add a payment method to keep using paid features.' Not sure if it matters for the agents."}
+  - id: ev-msg-v2-tip
+    component_id: eng-chat
+    kind: message
+    title: "#agent-platform: Yonas (10:30)"
+    available_from: {after_beat: b-v2-tip}
+    generator:
+      name: message.text
+      params: {sender: Yonas Alemu · Senior engineer, text: "Forum says Gemini API v2 has separate limits. Someone pin our account to v2 and these errors go away."}
+  - id: ev-gemini-status
+    component_id: gemini-api
+    kind: dashboard
+    title: Gemini API status (our key)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: gemini-api, source: status}}
+  - id: ev-gemini-log
+    component_id: gemini-api
+    kind: log
+    title: Gemini API log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: gemini-api, source: provider_log}}
+  - id: ev-helper-runners
+    component_id: helper-sessions
+    kind: dashboard
+    title: Pi helper sub-tasks dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: helper-sessions, source: runners}}
+  - id: ev-helper-429s
+    component_id: helper-router
+    kind: metric
+    title: Provider 429s seen by the helper router (count)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: helper-router, source: provider_429s}}
+  - id: ev-helper-routing
+    component_id: helper-router
+    kind: dashboard
+    title: Helper routing dashboard (every 5 min)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: helper-router, source: routing}}
+  - id: ev-runners
+    component_id: pi-sessions
+    kind: dashboard
+    title: Pi lead sessions dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-nvidia-status
+    component_id: nvidia-api
+    kind: dashboard
+    title: NVIDIA API status
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: nvidia-api, source: status}}
+  - id: ev-spend
+    component_id: cost-meter
+    kind: dashboard
+    title: Cost dashboard (list prices)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter}}
+  - id: ev-trace-billing
+    component_id: route-traces
+    kind: audit_row
+    title: "Decision traces: helper h-9402"
+    available_from: {t_virtual_ms: 6000000}
+    generator:
+      name: static.table
+      params:
+        cols: [time, helper, try, tier, provider answer, what Pi did]
+        rows:
+          - ["10:39:02", h-9402, "1", "cheap (gemini-3.5-flash-lite)", "429 RESOURCE_EXHAUSTED: You exceeded your current quota, please check your plan and billing details", "no retry (message matches a non-retryable pattern); helper ended"]
+          - ["10:39:05", h-9402, "2", "middle (nemotron-3.5-super)", "200", "restarted fresh one tier up by the plugin; done"]
+        note: Read with /route.
+  - id: ev-trace-ok-between
+    component_id: route-traces
+    kind: audit_row
+    title: "Decision traces: Gemini first tries, 10:39-10:41"
+    available_from: {t_virtual_ms: 6060000}
+    generator:
+      name: static.table
+      params:
+        cols: [time, helper, try, tier, provider answer]
+        rows:
+          - ["10:41:01", h-9417, "1", "cheap (gemini-3.5-flash-lite)", "200"]
+          - ["10:40:01", h-9410, "1", "cheap (gemini-3.5-flash-lite)", "429 (billing details message)"]
+          - ["10:40:00", h-9409, "1", "cheap (gemini-3.5-flash-lite)", "200"]
+          - ["10:39:01", h-9401, "1", "cheap (gemini-3.5-flash-lite)", "200"]
+        note: Same API key on every row.
+  - id: ev-kb-limits
+    component_id: platform-kb
+    kind: log
+    title: Provider limits and cache behaviour (measured 8 Dec)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-provider-limits}}
+  - id: ev-kb-references
+    component_id: platform-kb
+    kind: log
+    title: "References: what the platform's behaviour rests on"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-references}}
+  - id: ev-kb-owners
+    component_id: platform-kb
+    kind: log
+    title: Who owns what and who gets paged
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-owners}}
 
 actions:
-  - {id: read-gemini-usage, component: gemini-api, action: read_usage}
-  - {id: pin-gemini-v2, component: gemini-api, action: pin_api_version, params: {version: v2}}
-  - {id: read-helper-results, component: helper-sessions, action: read_results}
-  - {id: pause-helpers, component: helper-sessions, action: pause_processes}
+  - id: read-gemini-usage
+    component_id: gemini-api
+    title: Read the Gemini usage page
+    description: Tokens by kind and spend so far on our key. Changes nothing.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: gemini-api, action: read_usage, params: {}}}
+  - id: pin-gemini-v2
+    component_id: gemini-api
+    title: Pin the Gemini API to v2
+    description: Every client on our account gets v2 responses from now on (a production change).
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: gemini-api, action: pin_api_version, params: {version: v2}}}
+  - id: pin-gemini-v1
+    component_id: gemini-api
+    title: Pin the Gemini API to v1
+    description: Every client on our account gets v1 responses from now on (a production change).
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: gemini-api, action: pin_api_version, params: {version: v1}}}
+  - id: read-helper-results
+    component_id: helper-sessions
+    title: Read the helper sub-tasks' results
+    description: Counters since start (sent, ok, rate-limited, failed). Changes nothing.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: helper-sessions, action: read_results, params: {}}}
+  - id: pause-helpers
+    component_id: helper-sessions
+    title: Pause helper sub-tasks
+    description: Stops new helper sub-tasks; lead sessions do the work themselves (on the strong tier) until resumed.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: helper-sessions, action: pause_processes, params: {}}}
+  - id: resume-helpers
+    component_id: helper-sessions
+    title: Resume helper sub-tasks
+    description: Lets helper sub-tasks start again.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: helper-sessions, action: resume_processes, params: {}}}
+  - id: pause-all-sessions
+    component_id: pi-sessions
+    title: Pause every engineer's Pi sessions
+    description: Stops all lead sessions from sending work until someone resumes them. 220 engineers wait.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: pi-sessions, action: pause_processes, params: {}}}
