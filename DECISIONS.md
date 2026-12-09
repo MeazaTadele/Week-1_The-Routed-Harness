@@ -447,3 +447,8 @@ Meaza did not know which way to go and asked for Claude's recommendation; she ac
 
 - Meaza submitted the project after all three scenarios were admitted and every checklist item was green. Repo commit for TRP: `9a3616979ff9eb7697f8d2ddf86c46604ca22c4a`.
 - The project page says a second attempt "runs the players and grades it again, and your newest grade counts", so a resubmission replaces this grade, better or worse.
+
+## Input · 9 Dec 2026 · Lead tutor on the interim (support channel thread, screenshot shared by Meaza)
+
+- Asked by another trainee; answered by the lead tutor: (1) the player (baseline) agent is not set up yet, so no baseline play or PLAYS.md is needed for now; (2) "The interim submission is what you submit on simhours and your interview." No separate repo link is asked for on TRP.
+- Effect: the interim is complete once the Parrot interview is done. The repo stays as the evidence the interview checks against.
