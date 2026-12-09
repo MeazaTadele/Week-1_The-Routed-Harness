@@ -394,3 +394,7 @@ Why: the Sealed-half row's top mark asks that the root cause be reachable only t
    - Scenario 3: read the Gemini usage page only, since nothing in production needs to change.
 
 Meaza's decision (9 Dec): keep all three changes.
+
+## Challenge · 9 Dec 2026 · Sim Hours outage on deadline day
+
+From about 10:00 (Meaza's local time) Sim Hours stopped answering. "Start simulation" on the TRP page opened a blank tab, even after clearing the browser cache and in a private window. Every connector call from Claude timed out after 60 s, even the simplest one (`unit_kinds`, which reads no project data). The web server still answered at the network level, so the front door was up but the service behind it was stuck. Nothing in our files could cause this. Handled by: reporting it in the support channel and waiting to rerun Import & check once the site is back.
