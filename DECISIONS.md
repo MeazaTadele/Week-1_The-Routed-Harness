@@ -442,3 +442,8 @@ Meaza did not know which way to go and asked for Claude's recommendation; she ac
 
 - Meaza considered replacing Scenario 3 so later model changes would not touch it, then chose to keep it: "actually keep it. we can still use what we said we would use for our helper". Helpers keep their first try on Gemini 3.5 Flash-Lite, whatever is decided later about A and B.
 - Note: the scenario's cause (Pi never retries a Gemini error that mentions "billing") holds for any Gemini call from Google, so it stays true even if Gemini later becomes A.
+
+## Done · 9 Dec 2026 · Interim submitted in Sim Hours (attempt 1 of 2)
+
+- Meaza submitted the project after all three scenarios were admitted and every checklist item was green. Repo commit for TRP: `9a3616979ff9eb7697f8d2ddf86c46604ca22c4a`.
+- The project page says a second attempt "runs the players and grades it again, and your newest grade counts", so a resubmission replaces this grade, better or worse.
