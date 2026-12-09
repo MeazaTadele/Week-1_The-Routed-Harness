@@ -14,8 +14,3 @@ __pycache__/
 .vscode/
 .idea/
 
-# Interim scenarios: the sealed half and the rubric hold the answer key. Kept out of the public
-# repo until Meaza decides (the brief asks for the files "as loaded"; Sim Hours says sealed halves
-# should not be published). See DECISIONS.md.
-interim/world/scenarios/*/sealed.yaml
-interim/world/scenarios/*/rubric.yaml

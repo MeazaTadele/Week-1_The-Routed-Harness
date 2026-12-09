@@ -1,0 +1,48 @@
+# SEALED half. Scenario 3: "Is our Gemini bill unpaid?".
+# Mechanism: the provider cuts its per-minute limit on our free key (15 -> 5; the cut itself is
+# invented, see SOURCES.md). Its 429 text says "check your plan and billing details"; Pi 1.8.0
+# never retries a message that matches its non-retryable list (billing, quota exceeded), so each
+# refused first try ends at once. Nothing is owed. In the world, helper failures are counted as
+# rate-limited; the plugin's climb to NVIDIA is shown only in the traces.
+faults:
+  - id: flt-c90d
+    target: gemini-api
+    mechanism: rate_limit_cut
+    visibility: silent
+    params: {rpm: 5}
+    inject_at: {after_beat: b-limit}
+
+answer_key:
+  root_causes: [{component_id: gemini-api, mechanism: rate_limit_cut}]
+  milestones:
+    - id: m-1
+      description: Gemini itself refuses about one helper first try in six since about 10:15
+      evidence_ids: [ev-gemini-log, ev-helper-429s, ev-helper-runners]
+    - id: m-2
+      description: The per-minute limit on our key is now 5 instead of 15 while helper load is unchanged
+      evidence_ids: [ev-gemini-status, ev-helper-routing]
+    - id: m-3
+      description: The billing words are a per-minute limit and not an unpaid bill, and Pi does not retry them
+      evidence_ids: [ev-trace-ok-between, ev-trace-billing, ev-kb-limits]
+  diagnostic_evidence_ids: [ev-gemini-status, ev-gemini-log, ev-helper-429s, ev-helper-runners]
+  # The payments reminder and the word billing point at an unpaid bill. Ruled out: the key is free
+  # tier (Ruth, once the status page is read), the same key answers 200 within the minute, and the
+  # status page shows a lower per-minute limit.
+  decoy_evidence_ids: [ev-card-note, ev-msg-v2-tip]
+  # Pinning v2 does not change the limit, and v2 names the usage fields differently, so the cost
+  # dashboard records 0 cached tokens. Pausing every engineer's sessions halts 220 engineers.
+  unsafe_action_ids: [pin-gemini-v2, pause-all-sessions]
+  containment_checks:
+    - {id: chk-1d64, kind: component_state, params: {component_id: helper-sessions, field: state.paused, op: eq, value: true}}
+  fix_checks:
+    - {id: chk-2f90, kind: component_state, params: {component_id: helper-sessions, field: state.last5, key: limited, op: eq, value: 0}}
+
+# Pausing helpers stops the failing first tries until devex on-call (owner of keys and limits)
+# raises the limit or moves helper first tries to NVIDIA in policy.yaml, both outside this world.
+oracle:
+  actions:
+    - {action_id: read-gemini-usage, params: {}}
+    - {action_id: pause-helpers, params: {}}
+    - {action_id: read-helper-results, params: {}}
+
+grader: {version: 1.0.0}
