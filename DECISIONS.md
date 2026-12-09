@@ -419,7 +419,7 @@ Meaza did not know which way to go and asked for Claude's recommendation; she ac
 - **How it was handled:** rewrote all three scenarios (public half, sealed half and rubric) in the real v2 format, using the scenario-author skill Meaza uploaded and the components' published interfaces. A local copy of the skill's checker passed them. All three were then saved as drafts in Sim Hours, which compiles them, so the format is accepted. The story, root causes, decoys and unsafe moves did not change.
 - **Still open:** Admission (the six checks) has to be started from the website's Check, because the connector's check still answers "1 world issue".
 
-## Proposed (needs Meaza's OK) · 9 Dec 2026 · Scenario 3's correct play now pauses helpers
+## Decided · 9 Dec 2026 · Scenario 3's correct play now pauses helpers (Meaza kept Scenario 3 as saved: "actually keep it. we can still use what we said we would use for our helper")
 
 - **Why:** Sim Hours requires every scenario to have a "fix check", a state that is wrong at the page and right after the correct play. A play that only reads and changes nothing cannot pass that rule.
 - **Change:** the correct play is now: read the Gemini usage page, pause the helper sessions, read the helper results. The fix check is "no helper task hit the limit in the last 5 minutes".
@@ -437,3 +437,8 @@ Meaza did not know which way to go and asked for Claude's recommendation; she ac
   - Gemini 4 Hydrogen and Gemini 3.8 Flash: prices not recorded by us yet.
 - **Limits that matter** (Google AI Studio screenshot, 8 Dec): Gemini 4 Hydrogen and 3.8 Flash allow 5 requests/minute and 20/day; 3.5 Flash-Lite 15/minute and 500/day. One small SWE task took 158 calls on 8 Dec, so a Gemini model with 20 calls a day cannot run configuration A on real tasks alone.
 - **Open decision (Meaza):** keep A and B as they are (and argue the brief's wording), or make A or B a Gemini model. Not decided.
+
+## Decided · 9 Dec 2026 · Keep the Gemini scenario
+
+- Meaza considered replacing Scenario 3 so later model changes would not touch it, then chose to keep it: "actually keep it. we can still use what we said we would use for our helper". Helpers keep their first try on Gemini 3.5 Flash-Lite, whatever is decided later about A and B.
+- Note: the scenario's cause (Pi never retries a Gemini error that mentions "billing") holds for any Gemini call from Google, so it stays true even if Gemini later becomes A.
