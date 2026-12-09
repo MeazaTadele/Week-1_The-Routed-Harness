@@ -9,7 +9,7 @@
 id: gemini-limit-billing
 version: 0.1.0
 title: "Helpers say: check your plan and billing details"
-world_ref:
+world:
   id: software/copperline-routed-harness
   version: 0.1.0
 duration_min: 60
@@ -19,7 +19,7 @@ brief:
   template_version: 1
   fields:
     reporter: selam
-    when: "Thursday 14:20"
+    when: "Thursday 13:40"
     what_they_saw: >-
       Since lunch, helper first tries fail with "429 You exceeded your current quota, please check
       your plan and billing details". Pi gives up on them at once. The helpers' second tries on
@@ -43,6 +43,9 @@ people:
         - "Helpers first try on Gemini Flash-Lite with a free-tier key."
       normal: "Helper first tries on Gemini nearly always succeed."
       tone: busy, direct
+      relationships:
+        - "Leads the tooling team"
+        - "Takes key and limit problems to devex on-call (Yonas)"
   - id: yonas
     name: Yonas Alemu
     role: Platform engineer, devex on-call this week
@@ -56,6 +59,9 @@ people:
         - "He has not checked the key's limit page today."
       normal: "Limit changes usually come by email, not always."
       tone: eager to try a quick fix
+      relationships:
+        - "Devex on-call; owns the API keys"
+        - "Ruth asks him to confirm vendor charges"
   - id: ruth
     name: Ruth Mekonnen
     role: Finance operations
@@ -63,11 +69,14 @@ people:
       background: Handles vendor accounts and company cards.
       responsibilities: [vendor billing, company cards]
       saw:
-        - "12:00 sent the monthly note that the company card ending 4417 expires this month"
+        - "13:05 posted the monthly note that the company card ending 4417 expires this month"
       knows:
         - "There is no Google invoice and no card on the Gemini account: the key is a free-tier key."
       normal: "Card expiry notes go out every month."
       tone: careful, wants a yes or no
+      relationships:
+        - "Finance operations; asks engineering owners to confirm vendor charges"
+        - "Has no access to the API consoles"
 
 beats:
   - {id: b-card, at_min: 0, kind: message, from: ruth, channel: eng-chat,
@@ -90,21 +99,22 @@ evidence:
     kind: audit_row
     at_min: 15
     text: >-
-      helper h-6120 attempt 1 on gemini-3.5-flash-lite: provider error 429 "You exceeded your
+      13:20 helper h-6120 attempt 1 on gemini-3.5-flash-lite: provider error 429 "You exceeded your
       current quota, please check your plan and billing details"; Pi: not retried (matches its
       never-retry list); plugin restarted the helper fresh on nemotron-3.5-super (attempt 2): ok
   - id: ev-trace-ok-between
     component: route-traces
     kind: audit_row
     at_min: 16
-    text: "helper h-6121 attempt 1 on gemini-3.5-flash-lite: ok (same key, 40 seconds after h-6120's 429)"
+    text: "13:21 helper h-6121 attempt 1 on gemini-3.5-flash-lite: ok (same key, 40 seconds after h-6120's 429)"
   - id: ev-card-note
     component: eng-chat
     kind: message
     at_min: 0
-    text: "Finance: company card ending 4417 expires this month; update billing details on vendor accounts."
+    text: "13:05 Finance: company card ending 4417 expires this month; update billing details on vendor accounts."
   - {id: ev-kb-limits, component: platform-kb, doc: kb-provider-limits, kind: doc}
   - {id: ev-kb-owners, component: platform-kb, doc: kb-owners, kind: doc}
+  - {id: ev-kb-references, component: platform-kb, doc: kb-references, kind: doc}
 
 actions:
   - {id: read-gemini-usage, component: gemini-api, action: read_usage}

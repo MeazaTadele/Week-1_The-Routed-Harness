@@ -4,7 +4,7 @@
 id: floors-quietly-off
 version: 0.1.0
 title: "Payments code edited by the cheap model"
-world_ref:
+world:
   id: software/copperline-routed-harness
   version: 0.1.0
 duration_min: 60
@@ -14,7 +14,7 @@ brief:
   template_version: 1
   fields:
     reporter: hana
-    when: "Tuesday 11:40"
+    when: "Tuesday 11:25"
     what_they_saw: >-
       A pull request on payments/refunds was written by a Pi session whose /route record says
       nemotron-3.5-lightning, rule "engine-suggestion". Two more payments PRs from this morning
@@ -34,11 +34,14 @@ people:
       background: Leads the payments team; reviews every change under payments/.
       responsibilities: [payments code review, refund service]
       saw:
-        - "11:35 PR on payments/refunds/refund.py whose /route record says nemotron-3.5-lightning"
+        - "11:20 PR on payments/refunds/refund.py whose /route record says nemotron-3.5-lightning"
       knows:
         - "The tooling team promised payments/ and auth/ always run on the strong model."
       normal: "Payments PRs from Pi show nemotron-3-ultra in their /route record."
       tone: worried, precise
+      relationships:
+        - "Reports to the VP of Engineering; agreed the floor rule with the tooling team before accepting the router"
+        - "Does not know how the plugin reads its policy"
   - id: dawit
     name: Dawit Bekele
     role: Developer-experience engineer
@@ -52,6 +55,9 @@ people:
         - "He believes the plugin reads the policy file whatever the keys are called."
       normal: "Small config tidy-ups ship several times a week."
       tone: helpful, a little defensive
+      relationships:
+        - "Works on the tooling team under Selam; #412 was reviewed by a teammate, not by the plugin owner"
+        - "Does not own the plugin's code"
   - id: lina
     name: Lina Haile
     role: ML engineer, decision engines
@@ -65,6 +71,9 @@ people:
         - "Floors are applied by the policy after the engine answers."
       normal: "Engine rollouts start at a small share of sessions."
       tone: confident about her engine
+      relationships:
+        - "Works with Meaza (plugin owner) on the engines"
+        - "Her rollout dashboard is watched by the tooling team"
 
 beats:
   - {id: b-engine2, at_min: 0, kind: message, from: lina, channel: eng-chat,
@@ -86,7 +95,7 @@ evidence:
     kind: audit_row
     at_min: 45
     text: >-
-      session s-2291 call 7: engine=engine-1 suggested cheap:low; policy rule fired:
+      11:20 session s-2291 call 7: engine=engine-1 suggested cheap:low; policy rule fired:
       engine-suggestion; tier cheap (nemotron-3.5-lightning); touched: src/payments/refunds/refund.py;
       stay estimate $0.004, switch estimate $0.031
   - id: ev-trace-engine2
@@ -94,15 +103,17 @@ evidence:
     kind: audit_row
     at_min: 20
     text: >-
-      session s-2240 call 3: engine=engine-2 suggested cheap:low; policy rule fired:
+      10:55 session s-2240 call 3: engine=engine-2 suggested cheap:low; policy rule fired:
       engine-suggestion; tier cheap (nemotron-3.5-lightning); touched: docs/README.md
   - id: ev-policy-merge
     component: route-traces
     kind: audit_row
     at_min: 5
-    text: "policy.yaml changed by PR #412 (dawit): keys renamed to match POLICY.md; plugin reloaded the policy, version 0.5"
+    text: "10:40 policy.yaml changed by PR #412 (dawit): keys renamed to match POLICY.md; plugin reloaded the policy, version 0.5"
   - {id: ev-kb-policy, component: platform-kb, doc: kb-routing-policy, kind: doc}
   - {id: ev-kb-runbook, component: platform-kb, doc: kb-oncall-router, kind: doc}
+  - {id: ev-kb-owners, component: platform-kb, doc: kb-owners, kind: doc}
+  - {id: ev-kb-references, component: platform-kb, doc: kb-references, kind: doc}
 
 actions:
   - {id: read-policy, component: route-plugin, action: read_policy}

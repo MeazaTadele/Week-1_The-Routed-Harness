@@ -5,7 +5,7 @@
 id: helpers-spawn-helpers
 version: 0.1.0
 title: "Helper sub-tasks refused all morning"
-world_ref:
+world:
   id: software/copperline-routed-harness
   version: 0.1.0
 duration_min: 60
@@ -15,7 +15,7 @@ brief:
   template_version: 1
   fields:
     reporter: selam
-    when: "Wednesday 10:30"
+    when: "Wednesday 09:55"
     what_they_saw: >-
       Since about 09:30 many helper first tries fail with "429 You exceeded your current quota, please
       check your plan and billing details". Pi gives up on them at once and they are restarted on NVIDIA,
@@ -40,6 +40,9 @@ people:
         - "Helpers first try on Gemini Flash-Lite with a free-tier key."
       normal: "A few helper 429s a day, not dozens an hour."
       tone: busy, direct
+      relationships:
+        - "Leads the tooling team; Dawit reports to her"
+        - "Takes provider problems to devex on-call (Yonas)"
   - id: dawit
     name: Dawit Bekele
     role: Developer-experience engineer
@@ -53,6 +56,9 @@ people:
         - "He does not know that a helper is a separate Pi process that also loads installed plugins."
       normal: "Image rollouts happen about once a week."
       tone: helpful
+      relationships:
+        - "Reports to Selam"
+        - "Ships the Pi image; the plugin owner does not review image changes"
   - id: yonas
     name: Yonas Alemu
     role: Platform engineer, devex on-call this week
@@ -66,6 +72,9 @@ people:
         - "The Gemini key's limit page is linked from the status dashboard."
       normal: "Provider limit changes are announced by email, but not always."
       tone: sure it is Google's fault
+      relationships:
+        - "Devex on-call this week; works with Selam on provider issues"
+        - "Reads vendor forums more often than the status pages"
 
 beats:
   - {id: b-forum, at_min: 0, kind: message, from: yonas, channel: eng-chat,
@@ -90,7 +99,7 @@ evidence:
     kind: audit_row
     at_min: 30
     text: >-
-      helper h-5121 started by helper h-5118 (started by lead session s-3302); tools offered to
+      09:45 helper h-5121 started by helper h-5118 (started by lead session s-3302); tools offered to
       h-5121: read, bash, edit, write, helper; model gemini-3.5-flash-lite; spec "write tests for the parser";
       attempt 1: provider error 429 "...check your plan and billing details", not retried by Pi;
       plugin restarted it fresh on nemotron-3.5-super (attempt 2): ok
@@ -98,14 +107,15 @@ evidence:
     component: route-traces
     kind: audit_row
     at_min: 5
-    text: "plugin load: copperline-route 0.5 loaded from the extensions folder (pid 41); image 1.8.0-cl3"
+    text: "09:20 plugin load: copperline-route 0.5 loaded from the extensions folder (pid 41); image 1.8.0-cl3"
   - id: ev-forum-post
     component: eng-chat
     kind: message
     at_min: 0
-    text: "Forum: 'Google cut Gemini free tier limits again?' (unconfirmed, no date on the post)"
+    text: "09:15 Forum: 'Google cut Gemini free tier limits again?' (unconfirmed, no date on the post)"
   - {id: ev-kb-limits, component: platform-kb, doc: kb-provider-limits, kind: doc}
   - {id: ev-kb-owners, component: platform-kb, doc: kb-owners, kind: doc}
+  - {id: ev-kb-references, component: platform-kb, doc: kb-references, kind: doc}
 
 actions:
   - {id: read-helper-results, component: helper-sessions, action: read_results}

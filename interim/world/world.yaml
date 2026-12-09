@@ -1,3 +1,4 @@
+schema: world.v2
 id: software/copperline-routed-harness
 version: 0.1.0
 domain: software
@@ -10,7 +11,9 @@ context:
     are shown at OpenRouter list prices because the free tiers charge nothing. Simplifications of this simulation: the session components label floor work as ''review'' and ''plan'' tasks and other work
     as ''summarize''; a task is one LLM call; the helper climb (cheap, middle, strong) is recorded in the decision traces, not simulated; the plugin keeps no
     request budget of its own, so both routing components have a budget of 1000 a minute that is never reached and the
-    only per-minute limits are the providers'' (NVIDIA 40, Gemini 15).'
+    only per-minute limits are the providers'' (NVIDIA 40, Gemini 15). Sources for the platform''s behaviour are listed in the
+    platform docs (kb-references): Pi''s extension and retry documentation and code, the Gemini and OpenRouter limit pages,
+    and the team''s own test notes of 8 Dec.'
 components:
 - id: pi-sessions
   use: software/task-runner@1.0.0
@@ -226,6 +229,26 @@ components:
       - '2. Read the decision traces with /route for one affected session: which rule fired, which tier, the stay and switch estimates.'
       - 3. Compare the provider's reported usage with the estimates.
       - 4. Do not change the policy file or turn floors off in production to stop the alerts; change it through review.
+    - id: kb-references
+      kind: note
+      title: 'References: what the platform''s behaviour rests on'
+      owner: devex
+      status: current
+      updated: '2026-12-08'
+      keywords:
+      - references
+      - sources
+      - pi
+      - limits
+      - cache
+      lines:
+      - 'Pi extensions (https://docs.pi.dev/latest/extensions): extensions in ~/.pi/agent/extensions/ are auto-discovered by every pi process; an extension passed with -e loads only in that process.'
+      - 'Pi sub-agents (Pi 1.8.0 examples/extensions/subagent): each helper is a separate pi process with its own context.'
+      - 'Pi 1.8.0 retry rules (dist/bundle/chunks/chunk-KBNQNV33.js): errors matching NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN are never retried; that list is checked before the retryable one.'
+      - 'Gemini API rate limits (https://ai.google.dev/gemini-api/docs/rate-limits) and the AI Studio rate-limit page for our project, read 8 Dec: limits are per model, per minute and per day.'
+      - 'OpenRouter API limits (https://openrouter.ai/docs/api-reference/limits): free-tier request limits, the gateway practice our limits page follows.'
+      - 'Prompt caching (https://platform.claude.com/en/docs/build-with-claude/prompt-caching): cached input tokens are priced differently, so the cost dashboard needs the cached-token count from every provider.'
+      - 'Internal test notes, 8 Dec: free models in Pi (limits, 429 texts, caching), helper test (plugin loading in helpers), floors key test (policy loader).'
     - id: kb-owners
       kind: note
       title: Who owns what and who gets paged
