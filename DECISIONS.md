@@ -398,3 +398,7 @@ Meaza's decision (9 Dec): keep all three changes.
 ## Challenge · 9 Dec 2026 · Sim Hours outage on deadline day
 
 From about 10:00 (Meaza's local time) Sim Hours stopped answering. "Start simulation" on the TRP page opened a blank tab, even after clearing the browser cache and in a private window. Every connector call from Claude timed out after 60 s, even the simplest one (`unit_kinds`, which reads no project data). The web server still answered at the network level, so the front door was up but the service behind it was stuck. Nothing in our files could cause this. Handled by: reporting it in the support channel and waiting to rerun Import & check once the site is back.
+
+## Decided (for now) · 9 Dec 2026 · Commit the sealed halves
+
+Meaza: "for now lets say push them but i will ask and let you know." The brief asks for "the world and scenario files as loaded with Import & check" and grades the sealed half from what is submitted, so `sealed.yaml` and `rubric.yaml` will be committed under `interim/world/` once the check passes, so the copies match what was loaded. Sim Hours' general advice is not to publish sealed halves. Meaza is asking support and may change this.
