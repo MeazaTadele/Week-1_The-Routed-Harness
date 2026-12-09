@@ -7,7 +7,7 @@ import { loadPolicy, checkPolicy, applyFloors, pathIsUnder, ladder, startStep, t
 const policy = loadPolicy("policy.yaml");
 
 test("policy.yaml loads: three tiers, lowest first; tasks start on cheap", () => {
-  assert.equal(policy.version, "0.4");
+  assert.equal(policy.version, "0.4.1");
   assert.equal(policy.start_tier, "cheap");
   assert.deepEqual(policy.tiers, ["cheap", "middle", "strong"]);
 });
@@ -79,4 +79,31 @@ test("broken effort steps are refused", () => {
   assert.throws(() => checkPolicy(withSteps({ cheap: ["low", "high"], middle: ["low", "high"] })), /no steps for tier 'strong'/);
   assert.throws(() => checkPolicy(withSteps({ ...policy.effort_steps, cheap: ["high", "low"] })), /lowest to highest/);
   assert.throws(() => checkPolicy(withSteps({ ...policy.effort_steps, cheap: ["low", "turbo"] })), /unknown effort 'turbo'/);
+});
+
+// The "no floors" check (decided 9 Dec): a policy that has lost its floors must
+// stop the plugin, not run without them (observations/2026-12-08-floors-key-renamed.md).
+const copy = (): Policy => structuredClone(policy);
+
+test("floors renamed to floor_rules: the policy is refused, naming the unknown setting", () => {
+  const p = copy() as any;
+  p.floor_rules = p.floors;
+  delete p.floors;
+  assert.throws(() => checkPolicy(p), /unknown setting 'floor_rules'/);
+});
+
+test("floors missing: the policy is refused", () => {
+  const p = copy() as any;
+  delete p.floors;
+  assert.throws(() => checkPolicy(p), /'floors' is missing or empty/);
+});
+
+test("floors empty: the policy is refused", () => {
+  const p = copy();
+  p.floors = [];
+  assert.throws(() => checkPolicy(p), /'floors' is missing or empty/);
+});
+
+test("an empty policy file is refused", () => {
+  assert.throws(() => checkPolicy(null as any), /empty/);
 });

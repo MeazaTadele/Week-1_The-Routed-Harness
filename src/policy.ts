@@ -51,7 +51,24 @@ export function loadPolicy(path: string): Policy {
   return policy;
 }
 
+// The only top-level keys policy.yaml may have. A key that is not on this list
+// is refused, so a renamed key (for example "floors" renamed to "floor_rules")
+// stops the plugin with an error instead of being skipped in silence.
+export const POLICY_KEYS = ["version", "tiers", "start_tier", "effort_steps", "switching", "floors", "allowed_models"];
+
 export function checkPolicy(policy: Policy): void {
+  if (policy === null || typeof policy !== "object" || Array.isArray(policy)) {
+    throw new Error("policy: the file must hold the policy's settings (it is empty or not a list of settings)");
+  }
+  for (const key of Object.keys(policy)) {
+    if (!POLICY_KEYS.includes(key)) {
+      throw new Error(`policy: unknown setting '${key}'. Allowed settings: ${POLICY_KEYS.join(", ")}`);
+    }
+  }
+  // Floors must be there: a policy without floors would let sensitive work run on any tier.
+  if (!Array.isArray(policy.floors) || policy.floors.length === 0) {
+    throw new Error("policy: 'floors' is missing or empty. The router refuses to start without floors");
+  }
   if (typeof policy.version !== "string" || policy.version === "") {
     throw new Error("policy: 'version' must be a non-empty text, e.g. \"0.1\"");
   }
@@ -99,7 +116,7 @@ export function checkPolicy(policy: Policy): void {
       throw new Error(`policy: 'allowed_models.${key}' must be a price of 0 or more, or null for no limit`);
     }
   }
-  for (const floor of policy.floors ?? []) {
+  for (const floor of policy.floors) {
     if (!policy.tiers.includes(floor.min_tier)) {
       throw new Error(`policy: floor '${floor.name}' uses unknown tier '${floor.min_tier}'`);
     }
@@ -137,7 +154,7 @@ export function applyFloors(
 ): PolicyDecision {
   let decision: PolicyDecision = { tier: suggestedTier, rule: "engine-suggestion" };
   tierRank(policy, suggestedTier); // stops on an unknown tier
-  for (const floor of policy.floors ?? []) {
+  for (const floor of policy.floors) {
     const started = touchedPaths.some((p) => pathIsUnder(p, floor.folders));
     if (started && tierRank(policy, decision.tier) < tierRank(policy, floor.min_tier)) {
       decision = { tier: floor.min_tier, rule: `floor:${floor.name}` };

@@ -2,7 +2,7 @@
 # Rules here talk about TIERS, never about model names.
 # Which real model sits in each tier, and its prices: models.yaml.
 
-version: "0.4"
+version: "0.4.1"
 
 # The tiers, from lowest to highest. "Higher" means stronger and more expensive.
 tiers:
