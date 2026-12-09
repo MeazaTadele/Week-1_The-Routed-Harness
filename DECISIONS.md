@@ -382,7 +382,7 @@ Format: date · type (Decision / Challenge / Proposed) · what · why and eviden
 - Plan: test with free tiers (Google AI Studio, OpenRouter free models) and ask the program for credits.
 - Status: open. Recorded in `KNOWN_GAPS.md`.
 
-## Proposed · 9 Dec 2026 · Scenario improvements (made by Claude at Meaza's request, "make the scenarios best"; each can be undone)
+## Decided · 9 Dec 2026 · Scenario improvements (proposed by Claude at Meaza's request, "make the scenarios best"; Meaza: "keep the changes")
 
 Why: the Sealed-half row's top mark asks that the root cause be reachable only through the milestones and that the unsafe move be tempting. Another trainee's graded interim lost points for a "one-step fix".
 
@@ -393,4 +393,4 @@ Why: the Sealed-half row's top mark asks that the root cause be reachable only t
    - Scenario 2: read the helper policy → pause helpers only → read the helper results.
    - Scenario 3: read the Gemini usage page only, since nothing in production needs to change.
 
-Open for Meaza: keep, change or undo each one.
+Meaza's decision (9 Dec): keep all three changes.
