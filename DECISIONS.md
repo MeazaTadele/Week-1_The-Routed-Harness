@@ -527,3 +527,10 @@ Evidence: observations/2026-12-10-model-pool-tests.md.
 - Found while filling `models.yaml`: Pi 1.8.0's built-in NVIDIA models are marked `supportsReasoningEffort: false`, so Pi never sends `reasoning_effort` to NVIDIA. The policy's effort steps (low, high) on the cheap and middle tiers therefore change nothing today. Only Gemini (strong tier) gets an effort level.
 - Quick test on NVIDIA's API with `reasoning_effort` low vs high (one prompt each): Lightning 1,048 vs 1,187 reasoning tokens; Ultra 216 vs 163. No clear effect, so NVIDIA may ignore the setting anyway. One sample only; not settled.
 - Options for Meaza (open): (a) keep effort steps only on the strong tier and remove them from cheap and middle; (b) try a Pi models.json override that sets `supportsReasoningEffort: true` for NVIDIA, and test whether thinking really changes; (c) leave as is and state the no-op in POLICY.md and KNOWN_GAPS.md.
+
+## Finding · 10 Dec 2026 · NVIDIA effort test (Meaza chose option b)
+
+Evidence: observations/2026-12-10-model-pool-tests.md, section 6.
+- Sending `reasoning_effort` would not help: NVIDIA ignores it (3 tries each, no consistent difference).
+- What works on NVIDIA: thinking on/off (`chat_template_kwargs.enable_thinking`) and a thinking cap (`nvext.max_thinking_tokens`). Both keep the prompt cache. The plugin can add them per call through Pi's `before_provider_request` event.
+- Open (needs Meaza): how the policy's low/high effort steps map onto NVIDIA. Options: (1) low = thinking capped (for example 2,000 tokens), high = no cap; (2) low = thinking off, high = on (off gave wrong answers in the test); (3) effort steps on Gemini only, NVIDIA always at its default.

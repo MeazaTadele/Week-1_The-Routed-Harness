@@ -23,22 +23,22 @@ models:
     provider: nvidia
     model: nvidia/nemotron-3.5-lightning-30b-a3b
     open_source: true
-    reasoning_levels: [low, high]   # Pi 1.8.0 does NOT send an effort level to NVIDIA (supportsReasoningEffort: false), so changing it has no effect yet. See KNOWN_GAPS.md.
+    reasoning_levels: [low, high]   # Pi 1.8.0 sends no effort to NVIDIA, and NVIDIA ignores reasoning_effort; the plugin must set a thinking cap or off instead (mapping open, DECISIONS.md)
     context_window: 262144          # Pi 1.8.0's built-in model data
     prices: { input: 0.025, cache_read: 0.005, cache_write: 0, output: 0.10 }   # cache_write: none listed, taken as 0
     cache_lifetime_seconds: 300     # assumed: NVIDIA publishes none and we have not measured it
-    effort_change_keeps_cache: null # not tested on NVIDIA's own API (8 Dec test was through OpenRouter)
+    effort_change_keeps_cache: true # thinking cap or off kept the cache, 10 Dec (observations, section 6)
     capability: { score: 52.8, source: "Vals AI SWE-bench Verified, updated 1 Sep 2026" }
     good_for: "small, fast model for simple steps and helper work"
   ultra:
     provider: nvidia
     model: nvidia/nemotron-3-ultra-550b-a55b
     open_source: true
-    reasoning_levels: [low, high]   # same limit as lightning: effort is not sent to NVIDIA by Pi 1.8.0
+    reasoning_levels: [low, high]   # same as lightning: mapping to a thinking cap or off is open
     context_window: 1000000         # Pi 1.8.0's built-in model data
     prices: { input: 0.30, cache_read: 0.06, cache_write: 0, output: 1.20 }    # cache_write: none listed, taken as 0
     cache_lifetime_seconds: 300     # assumed: not published, not measured
-    effort_change_keeps_cache: null # not tested on NVIDIA's own API
+    effort_change_keeps_cache: true # thinking cap or off kept the cache, 10 Dec (observations, section 6)
     capability: { score: 69.0, source: "Vals AI SWE-bench Verified, updated 1 Sep 2026" }
     good_for: "large model for harder reasoning steps"
   flash-lite:

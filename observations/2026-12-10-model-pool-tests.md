@@ -55,3 +55,16 @@ Gaps against Lightning: Flash-Lite 12x input, 25x output; Mistral Large 4 28x, 2
 
 `./dev/pi-sandbox.sh -p --no-session --model google/gemini-3.5-flash-lite --thinking low "Use the bash tool to run: echo hello-from-pi ..."` answered "It printed `hello-from-pi`." So Gemini 3.5 Flash-Lite runs a real bash tool call inside Pi 1.8.0 in the container (key from dev/.env). Nemotron 3 Ultra and Nemotron 3.5 Lightning already passed the same kind of test inside Pi on 8 Dec (observations/2026-12-08-free-models-in-pi.md). Mistral Large 4 has not run inside Pi yet.
 - First try failed with "No API key found for google": the key had been typed into dev/.env.example, which the script does not read; it reads only dev/.env.
+
+## 6. Effort on the NVIDIA models (10 Dec, direct API calls to NVIDIA, not through Pi)
+
+Why: Pi 1.8.0 marks its built-in NVIDIA models `supportsReasoningEffort: false`, so it never sends an effort level to them. Meaza chose to test whether forcing it would help (option b).
+
+- **`reasoning_effort` low vs high is ignored.** Same question (train arrival time), 3 tries each. Reasoning tokens: Lightning low 1,998 / 2,583 / 3,006, high 2,122 / 2,553 / 2,441; Ultra low 2,043 / 3,367 / 3,495, high 1,528 / 4,324 / 729. No consistent difference, so sending it from Pi would change nothing.
+- **Two other controls do work** (one try each):
+  - `chat_template_kwargs: {enable_thinking: false}` turns thinking off: 0 reasoning tokens, 6 output tokens. Both models then got the answer wrong (09:11 and 15:34; correct is 15:42).
+  - `nvext: {max_thinking_tokens: 200}` caps thinking at 199 tokens. Ultra answered wrong (15:05); Lightning spilled its unfinished reasoning into the answer.
+  - `chat_template_kwargs: {low_effort: true}`: no clear effect (Lightning 2,699 reasoning tokens, Ultra 648).
+- **Both working controls keep the prompt cache.** 38,511-token prompt: after the first call, every later call hit the cache (Lightning 38,016 cached, Ultra 35,072) whether thinking was on, capped at 200 or off, and after switching back.
+- A Pi extension can add these fields to each request through the `before_provider_request` event (Pi docs, extensions.md), so the plugin could set them per call.
+- Limits: few tries, one short question; whether a cap or "off" hurts real coding tasks is not tested.
