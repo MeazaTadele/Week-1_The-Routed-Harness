@@ -5,7 +5,13 @@ For each trial of one configuration, copies:
   agent/pi.txt (gzipped)         -> runs/<config>/<task>/<trial>/pi.txt.gz      (Pi's own JSON log)
   agent/copperline/receipt.*     -> runs/<config>/<task>/<trial>/               (Best only)
   agent/copperline/trace.jsonl   -> traces/<config>/<task>/<trial>.jsonl        (decisions, usage, pacing)
-Nothing is changed or summarised here: scripts/results.py computes every number from these files.
+     + one task_end record at the end, with the outcome from Harbor's verifier (result.json)
+and, for each trace, a joined copy (one line per decision, as the brief asks):
+                                 -> traces/<config>/<task>/<trial>.decisions.jsonl
+     each line = the decision record (engine input and output, rule, stay and switch
+     estimates) + "reportedUsage" (the usage record the provider reported for that same
+     call: the last one, i.e. after any retry) + "taskOutcome".
+No record is changed: scripts/results.py computes every number from these files.
 
 Usage: python3 scripts/collect.py <harbor-job-dir> <A|B|best> [--into <folder>]
   --into: where runs/ and traces/ go (default: the repository). Practice runs on
@@ -40,7 +46,25 @@ def main(job_dir: str, config: str, into: Path = ROOT) -> None:
         if (cl / "trace.jsonl").exists():
             t = into / "traces" / config / task
             t.mkdir(parents=True, exist_ok=True)
-            shutil.copy(cl / "trace.jsonl", t / f"{trial}.jsonl")
+            reward = ((r.get("verifier_result") or {}).get("rewards") or {}).get("reward")
+            outcome = "passed" if reward in (1, 1.0) else ("failed" if reward is not None else "unknown")
+            lines = [l for l in (cl / "trace.jsonl").read_text().splitlines() if l.strip()]
+            recs = [json.loads(l) for l in lines]
+            task_id = next((x.get("task") for x in recs if x.get("task")), task)
+            end = {"kind": "task_end", "task": task_id, "time": r.get("finished_at"), "outcome": outcome,
+                   "harborTask": task, "harborTrial": trial, "reward": reward}
+            (t / f"{trial}.jsonl").write_text("\n".join(lines + [json.dumps(end)]) + "\n")
+            usage = {}
+            for x in recs:
+                if x.get("kind") == "usage":
+                    usage[(x.get("agent", "lead"), x.get("call"))] = x  # the last one wins (after retries)
+            joined = []
+            for x in recs:
+                if x.get("kind") == "decision":
+                    u = usage.get((x.get("agent", "lead"), x.get("call")))
+                    joined.append(json.dumps({**x, "reportedUsage": u and {k: u[k] for k in ("provider", "model", "usage", "latencyMs", "error")},
+                                              "taskOutcome": outcome}))
+            (t / f"{trial}.decisions.jsonl").write_text("\n".join(joined) + ("\n" if joined else ""))
         n += 1
         print(f"collected {config} {task} {trial}")
     print(f"{n} trial(s) collected")

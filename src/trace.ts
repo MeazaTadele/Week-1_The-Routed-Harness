@@ -44,6 +44,8 @@ export type DecisionRecord = {
   prefixTokens?: number; // the conversation size the estimate used
   cacheWarm?: boolean | null; // was the previous model's cache still warm (time since its last call < its cache lifetime, no compaction)
   compactedBefore?: boolean; // a compaction happened since the last call (treated as a cache reset)
+  cachedShareUsed?: number | null; // share of input the current model actually had cached on earlier warm calls (used in the stay estimate)
+  switchLoses?: string | null; // when the step changes: what this switch loses, in plain words (DESIGN.md)
 };
 
 export type UsageRecord = {

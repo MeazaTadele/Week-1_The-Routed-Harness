@@ -30,7 +30,12 @@ export class Router {
   private outputTokensSoFar = 0;
   private lastCallAt = new Map<string, number>(); // "provider/model" -> time of its last call (ms)
   private callPending = false;
-  private compactedPending = false; // a compaction seen after the last call ended
+  private compactedPending = false;
+  // Per model: input tokens the provider reported as cached vs. all input tokens, on calls
+  // that followed a warm call. Providers cache only part of a prefix (Gemini's implicit
+  // cache), so the stay estimate uses the share this model actually kept in this task.
+  private cacheShare = new Map<string, { cached: number; total: number }>();
+  private lastWarm: boolean | null = null; // a compaction seen after the last call ended
   private calledAt = 0;
   lastChoice: Choice | null = null;
 
@@ -73,6 +78,21 @@ export class Router {
   private pricesOf(tier: string): ModelPrices {
     return pricesFor(this.models, tier)!;
   }
+  // The current model's prices for the estimate, with the cache-read price blended by the
+  // share of input this model actually had cached on earlier warm calls of this task
+  // (no history yet: the whole warm prefix is assumed cached).
+  observedPrices(tier: string, key: string): ModelPrices {
+    const p = this.pricesOf(tier);
+    const s = this.cacheShare.get(key);
+    if (!s || s.total === 0) return p;
+    const h = s.cached / s.total;
+    return { ...p, cacheRead: h * p.cacheRead + (1 - h) * p.input };
+  }
+  cachedShareOf(key: string): number | null {
+    const s = this.cacheShare.get(key);
+    return s && s.total ? s.cached / s.total : null;
+  }
+
   // Prices by "provider/model", for the cost so far and the receipt.
   pricesByModel(key: string): ModelPrices | null {
     for (const tier of this.policy.tiers) {
@@ -128,11 +148,12 @@ export class Router {
         cacheResetSinceLastCall: clues.compactedSinceLastCall,
       };
       cacheWarm = cacheIsWarm(this.pricesOf(previous.tier), cache);
-      stayUsd = callCostUsd(this.pricesOf(previous.tier), shape, cacheWarm);
+      const currentPrices = this.observedPrices(previous.tier, prevKey);
+      stayUsd = callCostUsd(currentPrices, shape, cacheWarm);
       const estimateFor = (target: Step) =>
         target.tier === previous.tier
-          ? estimateEffortChange(this.pricesOf(previous.tier), shape, cache, prevModel.effort_change_keeps_cache)
-          : estimateSwitch(this.pricesOf(previous.tier), this.pricesOf(target.tier), shape, cache);
+          ? estimateEffortChange(currentPrices, shape, cache, prevModel.effort_change_keeps_cache)
+          : estimateSwitch(currentPrices, this.pricesOf(target.tier), shape, cache);
       engineInput = { ladder: ladder(this.policy), current: previous, clues, task: taskText };
       engineOutput = this.engine.suggest(engineInput);
       const d = decide(this.policy, {
@@ -176,8 +197,11 @@ export class Router {
       prefixTokens: shape.prefixTokens,
       cacheWarm,
       compactedBefore: clues.compactedSinceLastCall,
+      cachedShareUsed: previous ? this.cachedShareOf(`${this.modelOf(previous.tier).provider}/${this.modelOf(previous.tier).model}`) : null,
+      switchLoses: previous ? whatSwitchLoses(previous, chosen, cacheWarm, this.modelOf(previous.tier).effort_change_keeps_cache) : null,
     };
     this.trace.write(record);
+    this.lastWarm = cacheWarm === true && previous !== null && previous.tier === chosen.tier;
     this.current = chosen;
     this.lastChoice = { ...chosen, provider: m.provider, model: m.model, rule };
     this.calledAt = this.now();
@@ -202,6 +226,12 @@ export class Router {
     this.trace.write(record);
     const prices = this.pricesByModel(key);
     if (prices) this.costSoFarUsd += usageCostUsd(prices, usage);
+    if (!error && this.lastWarm) {
+      const s = this.cacheShare.get(key) ?? { cached: 0, total: 0 };
+      s.cached += usage.cacheReadTokens;
+      s.total += usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens;
+      this.cacheShare.set(key, s);
+    }
     this.lastCallAt.set(key, this.now());
     this.lastPrefixTokens = usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens + usage.outputTokens;
     this.outputTokensSoFar += usage.outputTokens;
@@ -219,6 +249,16 @@ export class Router {
     const m = this.modelOf(this.lastChoice.tier);
     return m.request_fields_by_effort?.[this.lastChoice.effort] ?? null;
   }
+}
+
+// What a change of step loses, in plain words, for the trace (DESIGN.md, "What each switch loses").
+export function whatSwitchLoses(previous: Step, chosen: Step, cacheWarm: boolean | null, effortKeepsCache: boolean | null | undefined): string | null {
+  if (previous.tier === chosen.tier && previous.effort === chosen.effort) return null;
+  if (previous.tier !== chosen.tier) {
+    return `model change: the new model starts with no cache of this conversation${cacheWarm ? " (a warm cache is given up)" : " (the old cache was already cold)"}, and Pi drops the earlier thinking from what it sends`;
+  }
+  if (effortKeepsCache) return "effort change on the same model: the conversation is sent unchanged and this provider kept the cache in our test";
+  return `effort change on the same model: the conversation is sent unchanged; the cache is counted as lost${cacheWarm ? "" : " (it was already cold)"}`;
 }
 
 // Merge extra top-level fields into a request body. Only top-level keys are

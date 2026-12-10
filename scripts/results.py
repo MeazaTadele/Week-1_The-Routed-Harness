@@ -46,7 +46,7 @@ def latest_trial(config, task):
     return (trials[-1] if trials else None), max(0, len(trials) - 1)
 
 def trace_records(config, task, trial):
-    p = DATA / "traces" / config / task / f"{trial}.jsonl"
+    p = DATA / "traces" / config / task / f"{trial}.jsonl"  # the raw trace (not .decisions.jsonl)
     if not p.exists():
         return None
     return [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
@@ -137,6 +137,50 @@ def table(ids, prices):
     out += ["| " + " | ".join(r) + " |" for r in rows]
     return "\n".join(out), notes, sums
 
+def estimate_check(ids, prices):
+    """Switch economics: the cost the router predicted for each call against the cost of
+    the usage the provider reported for that same call (Best only, joined decisions)."""
+    rows = []
+    for task in ids:
+        found, _ = latest_trial("best", task)
+        if not found:
+            continue
+        p = DATA / "traces" / "best" / task / f"{found[1]}.decisions.jsonl"
+        if not p.exists():
+            continue
+        for line in p.read_text().splitlines():
+            d = json.loads(line)
+            u = d.get("reportedUsage")
+            if not u or u.get("error") or d.get("previous") is None:
+                continue
+            changed = d["previous"] != {"tier": d["chosen"]["tier"], "effort": d["chosen"]["effort"]}
+            predicted = (d.get("estimate") or {}).get("switchUsd") if changed else d.get("stayUsd")
+            pr = prices.get(u["model"])
+            if predicted is None or pr is None:
+                continue
+            x = u["usage"]
+            actual = (x["inputTokens"] * pr["input"] + x["cacheReadTokens"] * pr["cache_read"]
+                      + x["cacheWriteTokens"] * pr["cache_write"] + x["outputTokens"] * pr["output"]) / 1e6
+            hit = x["cacheReadTokens"] / (x["inputTokens"] + x["cacheReadTokens"]) if x["inputTokens"] + x["cacheReadTokens"] else 0
+            rows.append({"changed": changed, "predicted": predicted, "actual": actual, "warm": d.get("cacheWarm"), "hit": hit})
+    return rows
+
+def estimate_text(rows):
+    if not rows:
+        return ["No Best decision with both an estimate and reported usage yet."]
+    out = ["| Calls compared | Kind | Median predicted ($) | Median actual ($) | Median predicted ÷ actual | Within ±50% | Predicted warm, provider reported no cached tokens |",
+           "|---|---|---|---|---|---|---|"]
+    for kind, sel in (("stay", [r for r in rows if not r["changed"]]), ("switch", [r for r in rows if r["changed"]])):
+        if not sel:
+            out.append(f"| 0 | {kind} | n/a | n/a | n/a | n/a | n/a |")
+            continue
+        ratios = [r["predicted"] / r["actual"] for r in sel if r["actual"] > 0]
+        within = sum(1 for q in ratios if 0.5 <= q <= 1.5)
+        miss = sum(1 for r in sel if r["warm"] and r["hit"] == 0)
+        out.append(f"| {len(sel):,} | {kind} | {statistics.median(r['predicted'] for r in sel):.6f} | {statistics.median(r['actual'] for r in sel):.6f} | "
+                   f"{statistics.median(ratios):.2f} | {within:,} of {len(ratios):,} | {miss:,} |")
+    return out
+
 def headline(sums):
     """Plain-language numbers for MEMO.md and CLAIMS.md, all from the same summaries."""
     A, B, X = sums["A"], sums["B"], sums["best"]
@@ -206,6 +250,14 @@ def main():
         text += ["Notes:", ""] + [f"- {n}" for n in notes] + [""]
     out.write_text("\n".join(text))
     print(f"wrote {out}")
+    est = out.with_name("ESTIMATES.md" if out.name == "RESULTS.md" else out.stem + "-estimates.md")
+    est.write_text("\n".join([
+        "# Switch-cost estimates against reported usage (Best)", "",
+        f"Computed by `scripts/results.py` from the joined decision files (`*.decisions.jsonl`) on {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC, same task ids as `{out.name}`. "
+        "For each call: the cost the router predicted before it (stay estimate if it stayed, switch estimate if it changed step) against the cost of the tokens the provider reported for that call, both at `models.yaml` list prices. "
+        "The last column counts calls the router thought warm where the provider reported no cached tokens (a cache the model did not actually keep).", "",
+        *estimate_text(estimate_check(ids, prices_by_model())), ""]))
+    print(f"wrote {est}")
     if out.name == "RESULTS.md":
         h = headline(sums)
         for name in ("MEMO.md", "CLAIMS.md"):

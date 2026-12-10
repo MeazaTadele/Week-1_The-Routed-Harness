@@ -115,3 +115,26 @@ test("helper spec: the helper gets only the written spec, and its paths are foun
   assert.deepEqual(specPaths(spec).sort(), ["src/payments/refund.py", "tests/test_refund.py"]);
   assert.match(specText(spec, "stopped as stuck"), /Note from an earlier attempt/);
 });
+
+test("each change of step says what it loses; staying loses nothing", async () => {
+  const { whatSwitchLoses } = await import("../src/router.ts");
+  assert.equal(whatSwitchLoses({ tier: "cheap", effort: "low" }, { tier: "cheap", effort: "low" }, true, true), null);
+  assert.match(whatSwitchLoses({ tier: "cheap", effort: "low" }, { tier: "middle", effort: "low" }, true, true)!, /no cache.*warm cache is given up.*drops the earlier thinking/);
+  assert.match(whatSwitchLoses({ tier: "cheap", effort: "low" }, { tier: "cheap", effort: "high" }, true, true)!, /kept the cache/);
+  assert.match(whatSwitchLoses({ tier: "strong", effort: "medium" }, { tier: "strong", effort: "high" }, true, false)!, /counted as lost/);
+});
+
+test("the stay estimate uses the share of input the provider actually cached on earlier warm calls", () => {
+  const { router, tick, records } = setup((c) => ({ ...c, confidence: 0.5, reasons: [] }));
+  router.decideNext("task", "task");
+  router.callFinished("google", "gemini-3.5-flash-lite", usage(10000, 0, 100), null);
+  tick(5);
+  router.decideNext("x", "task"); // warm: assumes the whole prefix cached (no history yet)
+  router.callFinished("google", "gemini-3.5-flash-lite", usage(5000, 5000, 100), null); // provider cached half
+  tick(5);
+  router.decideNext("x", "task");
+  const ds = records().filter((r) => r.kind === "decision") as any[];
+  assert.equal(ds[1].cachedShareUsed, null);
+  assert.equal(ds[2].cachedShareUsed, 0.5);
+  assert.ok(ds[2].stayUsd > ds[1].stayUsd, "half-cached prefix costs more than a fully cached one");
+});

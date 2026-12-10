@@ -36,6 +36,7 @@ Prices per model (input, cache read, cache write, output, cache lifetime) come f
 
 - **Warm or cold:** warm if the model was last used less than its cache lifetime ago **and** no compaction happened since.
 - **One call:** warm = prefix × cache read + new tokens × cache write + output × output price; cold = (prefix + new) × cache write + output × output price.
+- **Partial caching:** providers cache only part of a warm prefix (Gemini's implicit cache kept about three quarters in our first practice run). The stay estimate therefore prices the prefix with the share of input this model actually had cached on earlier warm calls of the same task (`cachedShareUsed` in the decision record); with no history, the whole prefix is assumed cached. Introduced after the first practice run, where the plain model predicted about half the reported cost (`observations/practice-runs/`).
 - **Stay** = one call on the current model (warm or cold); **switch** = one cold call on the target.
 - **Break-even** = extra cost of switching ÷ saving per later call (both warm), rounded up.
 - **Effort change on the same model:** on NVIDIA the cache survives (tested 10 Dec); on Gemini it is counted as lost.
