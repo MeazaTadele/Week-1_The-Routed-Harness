@@ -2,7 +2,7 @@
 # Rules here talk about TIERS, never about model names.
 # Which real model sits in each tier, and its prices: models.yaml.
 
-version: "0.4.1"
+version: "0.5.0"
 
 # The tiers, from lowest to highest. "Higher" means stronger and more expensive.
 tiers:
@@ -10,18 +10,23 @@ tiers:
   - middle
   - strong
 
-# Every task starts on this tier (at its lowest effort step), before there are any clues.
-start_tier: cheap
+# The LEAD conversation (the one the engineer talks to) starts on this tier, at its
+# lowest effort step: strong:medium, the same model and effort as configuration A.
+# Sub-tasks go to helpers, which start lower (see "helpers" below).
+start_tier: strong
 
 # Effort (thinking) steps inside each tier, lowest first, using Pi's names.
 # Together with the tiers they make a ladder, climbed one step at a time:
 #   cheap:low -> cheap:high -> middle:low -> middle:high -> strong:low -> strong:high
 # So the effort is raised BEFORE the model changes, and lowered before the
 # model steps down. "Lowest, then straight to highest" (no medium step).
+# On the NVIDIA models (cheap, middle) "low" means thinking capped and "high" means
+# no cap (models.yaml, request_fields_by_effort). On the strong model "medium" is
+# Pi's default effort, the one configuration A runs at.
 effort_steps:
   cheap: [low, high]
   middle: [low, high]
-  strong: [low, high]
+  strong: [medium, high]
 
 # Switching rules. The engine suggests; these rules decide.
 switching:
@@ -35,9 +40,30 @@ switching:
   # (Right after a compaction the cache is cold, so a step down pays at once.)
   step_down_pays_back_within_calls: 3
 
+# The lead may step down to a cheaper model at most once per task. Together with
+# the pay-back rule above this means: once, and only when the cache is cold anyway
+# (after a compaction or a long pause), never in a warm conversation.
+lead:
+  max_hand_downs: 1
+
+# Helpers: a piece of work handed to a fresh Pi process with a written spec
+# (the only place the plugin writes context). A helper is never given the helper tool.
+helpers:
+  start: engine        # start on the tier the engine suggests from the spec (no opinion: cheap)
+  max_restarts: 2      # a stuck helper is restarted fresh one tier up, at most twice
+  max_calls: 40        # a helper that has made 40 model calls without finishing counts as stuck
+
+# Cost ceiling per task, in US dollars at list prices (models.yaml). Soft: once
+# reached, no more step-ups and new helpers stay on cheap. Floors still apply.
+cost_ceiling_per_task_usd: 1.00
+
+# Latency target per model call, in seconds. Reported on the receipt and in
+# RESULTS.md; no routing rule acts on it.
+latency_target_seconds_per_call: 30
+
 # Allowed models: which models may be placed in a tier (models.yaml).
 # Checked when the router starts: a model that breaks this rule is refused.
-# NOT DECIDED YET: the values below mean "no restriction" until Meaza chooses.
+# No restriction today (decided 10 Dec 2026: every model in models.yaml is free-tier and allowed).
 allowed_models:
   exclude_providers: []      # e.g. [some-provider]
   open_source_only: false    # true = only models with openly published weights

@@ -22,6 +22,9 @@ export type ModelProfile = {
   effort_change_keeps_cache: boolean | null;
   capability: { score: number; source: string }; // a public coding score, and where it comes from
   good_for: string; // plain words, from the provider's own documentation
+  // Extra top-level request fields per effort (for providers that ignore Pi's effort setting).
+  // The plugin adds them in before_provider_request; it never changes the conversation itself.
+  request_fields_by_effort?: Record<string, Record<string, unknown>>;
 };
 
 export type ModelList = {
@@ -64,6 +67,15 @@ function checkProfile(name: string, m: ModelProfile): void {
     fail("needs a capability score and the source of that score");
   }
   if (typeof m.good_for !== "string") fail("needs good_for");
+  if (m.request_fields_by_effort !== undefined) {
+    for (const [effort, fields] of Object.entries(m.request_fields_by_effort)) {
+      if (!m.reasoning_levels.includes(effort)) fail(`request_fields_by_effort names effort '${effort}', which is not in reasoning_levels`);
+      if (fields === null || typeof fields !== "object" || Array.isArray(fields)) fail(`request_fields_by_effort.${effort} must be a set of fields`);
+      for (const k of ["messages", "contents", "system", "systemInstruction", "tools", "model"]) {
+        if (k in fields) fail(`request_fields_by_effort.${effort} may not set '${k}' (the plugin never changes the conversation or the model)`);
+      }
+    }
+  }
 }
 
 // The profile of the model in a tier; null if the tier is not chosen yet.

@@ -44,8 +44,8 @@ test("record-only clues never cause a step up", () => {
 });
 
 test("step down: needs a passing test AND 3 calm calls; effort comes down first", () => {
-  assert.equal(suggest(at("strong", "high"), { lastTestRunPassed: true, calmCalls: 3 }), "strong:low");
-  assert.equal(suggest(at("strong", "low"), { lastTestRunPassed: true, calmCalls: 3 }), "middle:high");
+  assert.equal(suggest(at("strong", "high"), { lastTestRunPassed: true, calmCalls: 3 }), "strong:medium");
+  assert.equal(suggest(at("strong", "medium"), { lastTestRunPassed: true, calmCalls: 3 }), "middle:high");
   assert.equal(suggest(at("strong", "high"), { lastTestRunPassed: true, calmCalls: 2 }), "strong:high");
   assert.equal(suggest(at("strong", "high"), { lastTestRunPassed: false, calmCalls: 5 }), "strong:high");
   assert.equal(suggest(at("strong", "high"), { lastTestRunPassed: null, calmCalls: 5 }), "strong:high");

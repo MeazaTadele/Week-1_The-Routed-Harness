@@ -50,50 +50,50 @@ test("engine gives no effort and the same tier: stay, no estimate needed", () =>
 });
 
 test("model step down on a big warm cache does not pay back in 3 calls: stay", () => {
-  const d = run(at("strong", "low"), suggest("middle"), {}, 200_000);
-  assert.deepEqual([where(d), d.rule], ["strong:low", "no-switch:does-not-pay-back"]);
+  const d = run(at("strong", "medium"), suggest("middle"), {}, 200_000);
+  assert.deepEqual([where(d), d.rule], ["strong:medium", "no-switch:does-not-pay-back"]);
 });
 
-test("model step down right after a compaction pays at once: strong:low -> middle:high", () => {
-  const d = run(at("strong", "low"), suggest("middle"), {}, 200_000, cold);
+test("model step down right after a compaction pays at once: strong:medium -> middle:high", () => {
+  const d = run(at("strong", "medium"), suggest("middle"), {}, 200_000, cold);
   assert.deepEqual([where(d), d.rule], ["middle:high", "step-down:model"]);
   assert.equal(d.estimate?.breakEvenCalls, 0);
 });
 
 test("effort step down with a warm cache of unknown behaviour: stay (counted as a cache loss)", () => {
-  const d = run(at("strong", "high"), suggest("strong", "low"));
+  const d = run(at("strong", "high"), suggest("strong", "medium"));
   assert.deepEqual([where(d), d.rule], ["strong:high", "no-switch:does-not-pay-back"]);
 });
 
 test("effort step down after a compaction: nothing to lose, so step down", () => {
-  const d = run(at("strong", "high"), suggest("strong", "low"), {}, 60_000, cold);
-  assert.deepEqual([where(d), d.rule], ["strong:low", "step-down:effort"]);
+  const d = run(at("strong", "high"), suggest("strong", "medium"), {}, 60_000, cold);
+  assert.deepEqual([where(d), d.rule], ["strong:medium", "step-down:effort"]);
 });
 
 test("step down with no prices yet: stay, and say why", () => {
-  const d = run(at("strong", "low"), suggest("middle"), { estimateFor: () => null });
-  assert.deepEqual([where(d), d.rule], ["strong:low", "no-switch:no-prices"]);
+  const d = run(at("strong", "medium"), suggest("middle"), { estimateFor: () => null });
+  assert.deepEqual([where(d), d.rule], ["strong:medium", "no-switch:no-prices"]);
 });
 
 test("a floor beats a step down that would pay", () => {
-  const d = run(at("strong", "low"), suggest("middle"), { touchedPaths: ["payments/charge.py"] }, 200_000, cold);
-  assert.deepEqual([where(d), d.rule], ["strong:low", "floor:sensitive-paths"]);
+  const d = run(at("strong", "medium"), suggest("middle"), { touchedPaths: ["payments/charge.py"] }, 200_000, cold);
+  assert.deepEqual([where(d), d.rule], ["strong:medium", "floor:sensitive-paths"]);
 });
 
-test("a floor jumps straight to its tier, at that tier's lowest effort: cheap:low -> strong:low", () => {
+test("a floor jumps straight to its tier, at that tier's lowest effort: cheap:low -> strong:medium", () => {
   const d = run(at("cheap", "low"), suggest("cheap"), { touchedPaths: ["auth/login.py"] });
-  assert.deepEqual([where(d), d.rule], ["strong:low", "floor:sensitive-paths"]);
+  assert.deepEqual([where(d), d.rule], ["strong:medium", "floor:sensitive-paths"]);
   assert.ok(d.estimate !== null); // still priced before the switch
 });
 
 test("inside a floor's tier, effort can still rise", () => {
-  const d = run(at("strong", "low"), suggest("strong", "high"), { touchedPaths: ["auth/login.py"] });
+  const d = run(at("strong", "medium"), suggest("strong", "high"), { touchedPaths: ["auth/login.py"] });
   assert.deepEqual([where(d), d.rule], ["strong:high", "step-up:effort"]);
 });
 
 test("task text cannot reach the policy: decide() takes no task text at all", () => {
   // The only inputs are the current step, the engine's suggestion, the files
   // touched and the cost estimator. A floor holds whatever the engine says.
-  const d = run(at("strong", "low"), suggest("cheap", "low"), { touchedPaths: ["src/payments/refund.py"] }, 1_000, cold);
+  const d = run(at("strong", "medium"), suggest("cheap", "low"), { touchedPaths: ["src/payments/refund.py"] }, 1_000, cold);
   assert.equal(d.tier, "strong");
 });

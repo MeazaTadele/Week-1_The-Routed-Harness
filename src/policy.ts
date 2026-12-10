@@ -19,7 +19,7 @@ export type Floor = {
 export type Policy = {
   version: string;
   tiers: string[]; // lowest first
-  start_tier: string;
+  start_tier: string; // where the LEAD conversation starts (design b: the strong tier, like configuration A)
   // Effort steps per tier, lowest first. Together with the tiers they make
   // the ladder: cheap:low, cheap:high, middle:low, ... (effort before model).
   effort_steps: Record<string, string[]>;
@@ -29,6 +29,19 @@ export type Policy = {
     step_down_pays_back_within_calls: number;
   };
   floors: Floor[];
+  // The lead conversation may step down to a cheaper model at most this many times per task.
+  lead: { max_hand_downs: number };
+  // Helpers: sub-tasks handed to a fresh Pi process with a written spec.
+  helpers: {
+    start: "engine"; // a helper starts on the tier the engine suggests from its spec (no opinion: the lowest tier)
+    max_restarts: number; // a stuck helper is restarted fresh one tier up, at most this many times
+    max_calls: number; // a helper that has made this many model calls without finishing counts as stuck
+  };
+  // Cost ceiling per task, in US dollars at list prices (we pay $0 on free tiers).
+  // Soft: once reached, no more step-ups, and new helpers start (and stay) on the lowest tier. Floors still apply.
+  cost_ceiling_per_task_usd: number;
+  // Latency target per model call, in seconds. Reported on the receipt and in RESULTS.md; no routing rule acts on it.
+  latency_target_seconds_per_call: number;
   allowed_models: {
     exclude_providers: string[]; // never use models from these providers
     open_source_only: boolean; // only models whose weights are openly published
@@ -54,7 +67,19 @@ export function loadPolicy(path: string): Policy {
 // The only top-level keys policy.yaml may have. A key that is not on this list
 // is refused, so a renamed key (for example "floors" renamed to "floor_rules")
 // stops the plugin with an error instead of being skipped in silence.
-export const POLICY_KEYS = ["version", "tiers", "start_tier", "effort_steps", "switching", "floors", "allowed_models"];
+export const POLICY_KEYS = [
+  "version",
+  "tiers",
+  "start_tier",
+  "effort_steps",
+  "switching",
+  "floors",
+  "lead",
+  "helpers",
+  "cost_ceiling_per_task_usd",
+  "latency_target_seconds_per_call",
+  "allowed_models",
+];
 
 export function checkPolicy(policy: Policy): void {
   if (policy === null || typeof policy !== "object" || Array.isArray(policy)) {
@@ -106,6 +131,16 @@ export function checkPolicy(policy: Policy): void {
       if (rank <= last) throw new Error(`policy: the effort steps of tier '${tier}' must go from lowest to highest, each once`);
       last = rank;
     }
+  }
+  if (!policy.lead || !Number.isInteger(policy.lead.max_hand_downs) || policy.lead.max_hand_downs < 0) {
+    throw new Error("policy: 'lead.max_hand_downs' must be a whole number of 0 or more");
+  }
+  const h = policy.helpers;
+  if (!h || h.start !== "engine") throw new Error("policy: 'helpers.start' uses a setting the code does not support (only 'engine')");
+  if (!Number.isInteger(h.max_restarts) || h.max_restarts < 0) throw new Error("policy: 'helpers.max_restarts' must be a whole number of 0 or more");
+  if (!Number.isInteger(h.max_calls) || h.max_calls < 1) throw new Error("policy: 'helpers.max_calls' must be a whole number of at least 1");
+  for (const key of ["cost_ceiling_per_task_usd", "latency_target_seconds_per_call"] as const) {
+    if (typeof policy[key] !== "number" || !(policy[key] > 0)) throw new Error(`policy: '${key}' must be a number above 0`);
   }
   const am = policy.allowed_models;
   if (!am || !Array.isArray(am.exclude_providers) || typeof am.open_source_only !== "boolean") {
@@ -201,6 +236,13 @@ export type DecideInput = {
   // Cost estimate for moving from the current step to a target step (a model
   // switch or an effort change), or null when the prices are not known yet.
   estimateFor: (target: Step) => SwitchEstimate | null;
+  // How many times the lead has already stepped down to a cheaper model in this task.
+  handDownsSoFar?: number;
+  // True once the task's cost at list prices has reached the policy's ceiling.
+  overCostCeiling?: boolean;
+  // Helpers only: the highest step this helper may use (the top effort of its tier).
+  // A suggestion above it means the helper is stuck: it is stopped and restarted fresh one tier up.
+  topStep?: Step;
 };
 
 export type FinalDecision = Step & {
@@ -225,9 +267,17 @@ export function decide(policy: Policy, input: DecideInput): FinalDecision {
   let estimate: SwitchEstimate | null = null;
   const kind = (i: number) => (steps[i].tier === input.current.tier ? "effort" : "model");
 
-  if (wanted > current) {
+  const top = input.topStep ? stepIndex(policy, input.topStep) : steps.length - 1;
+
+  if (wanted > current && input.overCostCeiling) {
+    rule = "no-switch:cost-ceiling-reached";
+  } else if (wanted > top) {
+    rule = "helper-stuck";
+  } else if (wanted > current) {
     chosen = wanted;
     rule = `step-up:${kind(wanted)}`;
+  } else if (wanted < current && kind(wanted) === "model" && (input.handDownsSoFar ?? 0) >= policy.lead.max_hand_downs) {
+    rule = "no-switch:hand-down-already-used";
   } else if (wanted < current) {
     estimate = input.estimateFor(steps[wanted]);
     const limit = policy.switching.step_down_pays_back_within_calls;
@@ -255,6 +305,49 @@ export function decide(policy: Policy, input: DecideInput): FinalDecision {
     estimate = input.estimateFor(steps[chosen]);
   }
   return { ...steps[chosen], rule, estimate };
+}
+
+// HELPERS (sub-tasks in a fresh context with a written spec).
+
+// Where a new helper starts: on the tier the engine suggests from the spec
+// (no opinion: the lowest tier), at that tier's lowest effort. Over the cost
+// ceiling it starts on the lowest tier. Floors last: if the spec names a file
+// under a floor's folder, the helper starts on at least the floor's tier.
+export function helperStartStep(
+  policy: Policy,
+  suggestion: EngineSuggestion,
+  specPaths: string[],
+  overCostCeiling: boolean,
+): Step & { rule: string } {
+  let tier = suggestion.confidence > 0 ? suggestion.tier : policy.tiers[0];
+  let rule = suggestion.confidence > 0 ? "helper-start:engine" : "helper-start:lowest-tier";
+  if (overCostCeiling) {
+    tier = policy.tiers[0];
+    rule = "helper-start:cost-ceiling-reached";
+  }
+  const floored = applyFloors(policy, tier, specPaths);
+  if (floored.rule !== "engine-suggestion") {
+    tier = floored.tier;
+    rule = `helper-start:${floored.rule}`;
+  }
+  return { tier, effort: policy.effort_steps[tier][0], rule };
+}
+
+// A stuck helper is stopped and restarted fresh one tier up, at most
+// helpers.max_restarts times, and never above the top tier. Returns null when
+// no restart is allowed (the lead then gets the helper's failure as its answer).
+export function helperRestartStep(policy: Policy, stuckTier: string, restartsSoFar: number, overCostCeiling: boolean): Step | null {
+  if (restartsSoFar >= policy.helpers.max_restarts || overCostCeiling) return null;
+  const next = tierRank(policy, stuckTier) + 1;
+  if (next >= policy.tiers.length) return null;
+  const tier = policy.tiers[next];
+  return { tier, effort: policy.effort_steps[tier][0] };
+}
+
+// The top step a helper on this tier may use (its tier's highest effort).
+export function topStepOfTier(policy: Policy, tier: string): Step {
+  const efforts = policy.effort_steps[tier];
+  return { tier, effort: efforts[efforts.length - 1] };
 }
 
 // Allowed models: why a model is NOT allowed by the policy, or null if it is.

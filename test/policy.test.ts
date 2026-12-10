@@ -6,9 +6,9 @@ import { loadPolicy, checkPolicy, applyFloors, pathIsUnder, ladder, startStep, t
 
 const policy = loadPolicy("policy.yaml");
 
-test("policy.yaml loads: three tiers, lowest first; tasks start on cheap", () => {
-  assert.equal(policy.version, "0.4.1");
-  assert.equal(policy.start_tier, "cheap");
+test("policy.yaml loads: three tiers, lowest first; the lead starts on strong (like configuration A)", () => {
+  assert.equal(policy.version, "0.5.0");
+  assert.equal(policy.start_tier, "strong");
   assert.deepEqual(policy.tiers, ["cheap", "middle", "strong"]);
 });
 
@@ -69,9 +69,9 @@ test("an unknown suggested tier is refused", () => {
 test("the ladder: effort climbs inside a tier before the tier changes", () => {
   assert.deepEqual(
     ladder(policy).map((s) => `${s.tier}:${s.effort}`),
-    ["cheap:low", "cheap:high", "middle:low", "middle:high", "strong:low", "strong:high"],
+    ["cheap:low", "cheap:high", "middle:low", "middle:high", "strong:medium", "strong:high"],
   );
-  assert.deepEqual(startStep(policy), { tier: "cheap", effort: "low" });
+  assert.deepEqual(startStep(policy), { tier: "strong", effort: "medium" });
 });
 
 test("broken effort steps are refused", () => {
