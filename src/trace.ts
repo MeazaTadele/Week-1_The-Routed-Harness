@@ -29,6 +29,7 @@ export type ReportedUsage = {
 export type DecisionRecord = {
   kind: "decision";
   task: string;
+  agent?: string; // "lead", or "helper:<id>" for a helper's own decisions
   call: number; // 1 for the first model call of the task
   time: string; // ISO time
   engine: string;
@@ -38,11 +39,17 @@ export type DecisionRecord = {
   chosen: Step & { provider: string; model: string };
   rule: string; // the policy rule that fired
   estimate: SwitchEstimate | null; // stay and switch estimate (whenever the step changes or a step down is checked)
+  // Written for EVERY decision, so any record can answer "what would staying have cost":
+  stayUsd?: number | null; // estimated cost of the next call on the previous step (null on the first call or without prices)
+  prefixTokens?: number; // the conversation size the estimate used
+  cacheWarm?: boolean | null; // was the previous model's cache still warm (time since its last call < its cache lifetime, no compaction)
+  compactedBefore?: boolean; // a compaction happened since the last call (treated as a cache reset)
 };
 
 export type UsageRecord = {
   kind: "usage";
   task: string;
+  agent?: string;
   call: number; // joins with the decision record of the same call
   time: string;
   provider: string;
@@ -57,6 +64,7 @@ export type CompactionRecord = { kind: "compaction"; task: string; time: string;
 export type PluginLoadedRecord = {
   kind: "plugin_loaded";
   task: string;
+  agent?: string;
   time: string;
   piVersion: string;
   policyVersion: string;
@@ -71,7 +79,22 @@ export type TaskEndRecord = {
   outcome: "passed" | "failed" | "unknown"; // filled in from the test result when known
 };
 
-export type TraceRecord = DecisionRecord | UsageRecord | CompactionRecord | PluginLoadedRecord | TaskEndRecord;
+// A helper (sub-task in a fresh Pi process with a written spec): started, restarted or ended.
+export type HelperRecord = {
+  kind: "helper";
+  task: string;
+  time: string;
+  helper: string; // helper id, e.g. "h1"
+  attempt: number; // 1 for the first try, 2 after the first restart, ...
+  event: "start" | "stuck" | "done" | "failed";
+  step: Step;
+  rule: string; // the policy rule that set the step
+  spec?: string; // the written spec the helper received (its whole context), on "start"
+  specTokensEstimate?: number;
+  note?: string;
+};
+
+export type TraceRecord = DecisionRecord | UsageRecord | CompactionRecord | PluginLoadedRecord | TaskEndRecord | HelperRecord;
 
 // Writes records to one file. The file is created (with its folder) on first write.
 export class TraceWriter {
