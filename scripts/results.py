@@ -13,10 +13,11 @@ Usage:
   python3 scripts/results.py --ids a,b --out path.md   -> other ids (practice runs), never RESULTS.md
 """
 import argparse, json, re, statistics
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT  # where runs/ and traces/ are read from (--data for practice runs)
 ID = re.compile(r"\b[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+-\d+\b")
 CONFIGS = [("A", "A: strongest model pinned"), ("B", "B: cheapest model pinned"), ("best", "Best: the router")]
 
@@ -36,7 +37,7 @@ def secs(span):
     return (b - a).total_seconds()
 
 def latest_trial(config, task):
-    d = ROOT / "runs" / config / task
+    d = DATA / "runs" / config / task
     trials = []
     for res in d.glob("*/result.json"):
         r = json.loads(res.read_text())
@@ -45,7 +46,7 @@ def latest_trial(config, task):
     return (trials[-1] if trials else None), max(0, len(trials) - 1)
 
 def trace_records(config, task, trial):
-    p = ROOT / "traces" / config / task / f"{trial}.jsonl"
+    p = DATA / "traces" / config / task / f"{trial}.jsonl"
     if not p.exists():
         return None
     return [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
@@ -171,7 +172,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ids")
     ap.add_argument("--out")
+    ap.add_argument("--data", help="folder holding runs/ and traces/ (practice runs); only with --ids")
     a = ap.parse_args()
+    global DATA
+    if a.data:
+        if not a.ids:
+            raise SystemExit("--data only with --ids (RESULTS.md reads the repository's runs/ and traces/)")
+        DATA = Path(a.data).resolve()
     if a.ids:
         if not a.out or Path(a.out).resolve() == (ROOT / "RESULTS.md").resolve():
             raise SystemExit("--ids needs --out, and never RESULTS.md (RESULTS.md reports only HELDOUT.md ids)")
@@ -185,7 +192,7 @@ def main():
     text = [
         "# Results" if out.name == "RESULTS.md" else "# Practice results (not held out)",
         "",
-        f"Computed by `scripts/results.py` from `runs/` and `traces/` on {datetime.utcnow().strftime('%Y-%m-%d %H:%M')} UTC. "
+        f"Computed by `scripts/results.py` from `{DATA.relative_to(ROOT) if DATA != ROOT else '.'}/runs` and `traces` on {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC. "
         f"Task ids: {src} ({len(ids)} ids). Every number below comes from those files; none was typed by hand.",
         "",
         "Cost is at list prices from `models.yaml` (we pay $0 on free tiers). Pass = the task's own tests pass in Harbor's verifier. "

@@ -213,7 +213,13 @@ export default function (pi: ExtensionAPI) {
       description:
         "Hand one well-defined piece of work (for example: find where a function is used, summarise a test file, try a fix in one file) to a helper with a fresh context. The helper sees only the spec you write, not this conversation.",
       promptSnippet: "Delegate a well-defined sub-task to a helper with a fresh context and a written spec",
-      promptGuidelines: ["Use the helper tool only for a self-contained sub-task; give it the files and what you already know."],
+      // Guidance for the lead (shown in Pi's system prompt). Routing saves money only when
+      // work is delegated to cheaper helpers, so the lead is told what to delegate (DECISIONS.md, 10 Dec).
+      promptGuidelines: [
+        "Delegate self-contained pieces of work to the helper tool instead of doing them yourself: finding where something is defined or used across the codebase, reading and summarising several files or a long test output, and running the test suite and reporting which tests fail and why.",
+        "Keep for yourself: deciding what the fix is, and making the final edits to the code.",
+        "In the spec, name the files and say what you already know, so the helper does not repeat your work.",
+      ],
       parameters: Type.Object({
         goal: Type.String({ description: "What the helper must do" }),
         files: Type.Array(Type.String(), { description: "Files the helper should look at" }),

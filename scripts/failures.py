@@ -1,7 +1,8 @@
 """Find failures in this week's own runs and score PREDICTIONS.md (Brier score).
 
-Reads every trace under traces/ (Harbor runs of A, B and Best) and the development
-traces under observations/*/ (*-trace.jsonl), plus Harbor's result.json files.
+Reads every trace under traces/ (held-out Harbor runs of A, B and Best), the practice
+runs under observations/practice-runs/traces/, and the development traces under
+observations/*/ (*-trace.jsonl). These are all "this week's own runs".
 Each interim scenario is checked with a fixed rule on the trace records:
 
   floors-quietly-off   a decision on a lower tier than 'strong' AFTER a file under
@@ -23,6 +24,8 @@ def trace_files():
     for p in sorted((ROOT / "traces").glob("*/*/*.jsonl")):
         cfg, task = p.parts[-3], p.parts[-2]
         yield p, f"{task} ({cfg})"
+    for p in sorted((ROOT / "observations" / "practice-runs" / "traces").glob("*/*/*.jsonl")):
+        yield p, f"practice run {p.parts[-2]} ({p.parts[-3]})"
     for p in sorted((ROOT / "observations").glob("*/*-trace.jsonl")):
         yield p, f"development run {p.parent.name}/{p.name}"
 

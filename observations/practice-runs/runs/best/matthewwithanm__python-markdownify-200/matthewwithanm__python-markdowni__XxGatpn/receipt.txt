@@ -1,0 +1,5 @@
+Receipt for task task-2026-12-10T08-33-20-724Z-1045
+  Model mix: google/gemini-3.5-flash-lite: 41 calls
+  Cost at list prices: $0.1390
+  Cache hit rate: 77.9%
+  Staying pinned to A's model (ESTIMATE, same tokens re-priced): $0.1390

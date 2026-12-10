@@ -584,3 +584,9 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
 ## Challenge · 10 Dec 2026 · Docker would not start in the cloud session
 
 - `dockerd` timed out waiting for containerd. Cause: a stale `containerd.pid` and sockets left from an earlier session. Fix: remove them and start `dockerd` again. Only affected the cloud session, not Meaza's laptop.
+
+## Decided (Claude, on Meaza's delegation) · 10 Dec 2026 · Tell the lead what to delegate to helpers
+
+- **Seen:** in the first Harbor practice run of Best (tuning task `matthewwithanm__python-markdownify-200`, not held out), the lead made all its calls itself on Gemini and started no helper. With the lead on the same model as A, Best then costs what A costs: routing can only save through helpers on cheaper tiers.
+- **Decision:** the helper tool's guidance (Pi's system prompt) now names what to delegate (finding where code is defined or used, reading and summarising several files or long test output, running the tests and reporting failures) and what the lead keeps (deciding the fix, making the final edits).
+- **Risk, written down:** this changes the lead's behaviour, so Best is no longer "A plus routing" only; it is "A plus delegation plus routing". Delegation alone could change the pass rate either way. Listed in `KNOWN_GAPS.md`.
