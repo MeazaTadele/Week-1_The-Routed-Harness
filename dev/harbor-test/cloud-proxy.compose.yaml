@@ -20,3 +20,4 @@ services:
       GIT_SSL_CAINFO: /ccr-ca.crt
       NPM_CONFIG_CAFILE: /ccr-ca.crt
       NVIDIA_API_KEY: proxy-injected
+      GEMINI_API_KEY: proxy-injected

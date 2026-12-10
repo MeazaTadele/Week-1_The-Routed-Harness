@@ -568,3 +568,19 @@ Evidence: observations/2026-12-10-model-pool-tests.md, section 6.
 
 - The smoke test showed both helpers starting on Gemini (strong): the helper start asked the engine from the lead's step, and engine 1 (which watches the run) keeps the current step when it has no clues.
 - Fix: the engine is asked from the bottom of the ladder, so a helper starts low unless the engine reads a reason in the spec (engine 2) or a floor applies. Re-test: a helper on `calc.py` started on Lightning; a helper whose spec named `src/payments/refund.py` started on strong (rule `helper-start:floor:sensitive-paths`).
+
+## Decided (Claude, on Meaza's delegation) · 10 Dec 2026 · Policy 0.5.0 values and the Harbor agent
+
+Meaza (10 Dec): "finish building everything ... i trust your recommendation so take your recommendation for discions". Values chosen, each marked *(proposed)* in POLICY.md so they can be tuned on non-held-out tasks:
+- Cost ceiling **$1.00** per task at list prices, soft (no more step-ups; new helpers start cheap and are not restarted). Why: about 3x the cost of a long Gemini-only task in our smoke runs; high enough not to bite on normal tasks.
+- Latency target **30 s** per call, reported only.
+- Helper stuck after **40** calls; at most **2** restarts, one tier up each.
+- NVIDIA `low` = thinking capped at **2,000** tokens.
+- Allowed models: no restriction.
+- Default engine for configuration Best: engine 1 ("watch the run"); engine 2 is the swap-in comparison.
+- POLICY.md rewritten to 0.5.0: every rule names its code and test; retry/compaction-call handling and the pacer are now stated as rules, because they are code that affects which model runs.
+- Harbor: a custom agent class (`harbor_agent/copperline_pi.py`) that subclasses Harbor 0.28.0's own Pi agent, uploads the plugin and adds `--extension`. Option named `setup` (A, B, best), because Harbor reserves the name `config`. Run script: `dev/harbor-run.sh`.
+
+## Challenge · 10 Dec 2026 · Docker would not start in the cloud session
+
+- `dockerd` timed out waiting for containerd. Cause: a stale `containerd.pid` and sockets left from an earlier session. Fix: remove them and start `dockerd` again. Only affected the cloud session, not Meaza's laptop.
