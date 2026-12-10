@@ -15,15 +15,18 @@ answer_key:
   root_causes: [{component_id: route-plugin, mechanism: policy_field_renamed}]
   milestones:
     - id: m-1
-      description: Floor work is answered under the strong tier for every session since about 10:40
-      evidence_ids: [ev-runners, ev-below-floor, ev-router-log]
+      description: "Floor-path work is answered under the strong tier since about 10:40, on every engine"
+      evidence_ids: [ev-below-floor, ev-floor-metrics, ev-router-log]
     - id: m-2
-      description: The floor the plugin applies is tier 0, so no engine choice explains it
-      evidence_ids: [ev-routing, ev-trace-refund]
+      description: "The refund session was routed by engine 1, and floors apply after any engine, so engine 2 does not explain it"
+      evidence_ids: [ev-trace-refund, ev-trace-yesterday, ev-kb-policy]
     - id: m-3
-      description: The policy file now holds floor_rules while the plugin reads the old field
-      evidence_ids: [ev-policy-change, ev-routing]
-  diagnostic_evidence_ids: [ev-routing, ev-runners, ev-below-floor, ev-router-log]
+      description: "The drop starts with the 10:40 policy deploy, fifteen minutes before engine 2"
+      evidence_ids: [ev-ci-deploys, ev-routing, ev-floor-metrics]
+    - id: m-4
+      description: "The policy file now names the floor key floor_rules, while the plugin still reads floor and finds no floors"
+      evidence_ids: [ev-policy-change, ev-pr-412]
+  diagnostic_evidence_ids: [ev-below-floor, ev-floor-metrics, ev-kb-policy, ev-router-log, ev-trace-refund, ev-trace-yesterday]
   # Engine 2 is the newest change (10:55) and does suggest cheap tiers more often. Ruled out: the
   # refund session was routed by engine 1, floors apply after any engine, and the floor itself reads
   # tier 0. Lower spend looks like routing working well; it is the symptom, not good news.
@@ -36,6 +39,7 @@ answer_key:
 
 oracle:
   actions:
+    - {action_id: read-results, params: {}}
     - {action_id: read-policy, params: {}}
     - {action_id: point-plugin-at-floor-rules, params: {}}
     - {action_id: read-results, params: {}}

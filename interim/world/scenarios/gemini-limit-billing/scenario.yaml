@@ -3,8 +3,8 @@
 # Gemini's limit on our key drops at 10:15 (nothing announces it); Yonas suggests pinning API v2 at
 # 10:30; Abel reports at 10:45 (the page); the run ends at 12:00.
 id: gemini-limit-billing
-version: 0.2.0
-world: {id: software/meazialemayehu16-copperline-routed-harness, version: 0.1.0}
+version: 0.5.1
+world: {id: software/meazialemayehu16-copperline-routed-harness, version: 0.2.0}
 title: Is our Gemini bill unpaid?
 clock_origin: "2026-12-10T09:00:00Z"
 brief:
@@ -242,6 +242,169 @@ evidence:
     available_from: {t_virtual_ms: 0}
     generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-owners}}
 
+  - id: ev-ci-deploys
+    component_id: ci-deploys
+    kind: audit_row
+    title: CI and deploys, last 24 hours
+    available_from:
+      t_virtual_ms: 6300000
+    generator:
+      name: static.table
+      params:
+        cols:
+        - time
+        - change
+        - by
+        - checks run
+        - result
+        - live at
+        rows:
+        - - "yesterday 16:40"
+          - copperline-route 0.4.3 (decision trace field names)
+          - Meaza
+          - plugin unit tests (216)
+          - passed
+          - "yesterday 16:50"
+        note: GitHub Actions. No deploy to the agent platform since yesterday 16:50.
+  - id: ev-pages
+    component_id: pager-alerts
+    kind: audit_row
+    title: Alerts and pages today
+    available_from:
+      t_virtual_ms: 6300000
+    generator:
+      name: static.table
+      params:
+        cols:
+        - time
+        - alert or page
+        - source
+        - paged
+        - acknowledged
+        rows:
+        - - '10:45'
+          - 'Manual page: Gemini says check plan and billing, do we owe money?'
+          - 'Abel via #agent-platform'
+          - Meaza (plugin owner)
+          - '10:46'
+        - - '10:25'
+          - Provider 429 rate above 10% for 10 min (Gemini, helper router)
+          - alert rule
+          - Meaza (plugin owner)
+          - '10:27'
+        note: Newest first.
+  - id: ev-sources
+    component_id: platform-kb
+    kind: audit_row
+    title: 'Sources: what this incident''s behaviour rests on'
+    available_from:
+      t_virtual_ms: 0
+    generator:
+      name: static.table
+      params:
+        cols:
+        - behaviour
+        - source
+        - link
+        - what it shows
+        rows:
+        - - Gemini answers a rate limit with 429 RESOURCE_EXHAUSTED and billing wording
+          - Google AI for Developers, Gemini API troubleshooting
+          - https://ai.google.dev/gemini-api/docs/troubleshooting
+          - 429 RESOURCE_EXHAUSTED means a rate limit was exceeded. Our own free key answered 'You exceeded your current quota, please check your plan and billing details' on 8 Dec and answered 200 again within a minute
+        - - Pi never retries an error that mentions billing or quota exceeded
+          - Pi 1.8.0 source, NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN (checked before the retryable list)
+          - https://unpkg.com/@earendil-works/pi-coding-agent@1.8.0/dist/bundle/chunks/chunk-KBNQNV33.js
+          - The pattern lists 'billing', 'quota exceeded' and 'insufficient_quota'; a matching error ends the attempt with no wait and no retry
+        - - Gemini free-tier limits are per model, per minute and per day, per project
+          - Google AI for Developers, Gemini API rate limits
+          - https://ai.google.dev/gemini-api/docs/rate-limits
+          - Limits apply per project, not per key; free tier lists requests per minute and per day by model. Our AI Studio page on 8 Dec showed Flash-Lite at 15 a minute and 500 a day
+        - - Gemini API versions
+          - Google AI for Developers, API versions
+          - https://ai.google.dev/gemini-api/docs/api-versions
+          - Published versions are v1 and v1beta; 'v2' in this world stands for a newer version whose usage fields are named differently
+        - - Cached tokens are reported in their own usage field at a lower price
+          - Anthropic docs, Prompt caching
+          - https://platform.claude.com/en/docs/build-with-claude/prompt-caching
+          - Cache reads are reported and priced separately from normal input, so a meter that misses the field misprices calls
+        - - NVIDIA's free API retries are handled by Pi
+          - 'Team test notes, 8 Dec: free models inside Pi'
+          - https://github.com/MeazaTadele/Week-1_The-Routed-Harness/blob/9c5a06b1efee753d1fab113e5cf91c30c932f628/observations/2026-12-08-free-models-in-pi.md
+          - NVIDIA answers about 40 requests a minute per model with 429 or 503 when busy; both are on Pi's retryable list, so lead sessions on NVIDIA wait and retry
+        note: 'Kept by devex. Every link is public: vendor docs, the published Pi 1.8.0 package, and the team''s own test notes.'
+  - id: ev-billing-account
+    component_id: platform-kb
+    kind: audit_row
+    title: 'Google Cloud billing: project copperline-agents (read 10:50)'
+    available_from:
+      t_virtual_ms: 0
+    generator:
+      name: static.table
+      params:
+        cols:
+        - field
+        - value
+        rows:
+        - - Billing account linked
+          - none
+        - - Plan
+          - Gemini API free tier
+        - - Outstanding balance
+          - none
+        - - Payment method
+          - none on file
+        - - Last notice
+          - 10:02, organisation-wide reminder about payment methods for paid services
+        note: Read by finance operations. The free tier needs no billing account.
+  - id: ev-helper-metrics
+    component_id: route-traces
+    kind: audit_row
+    title: Helper activity, per 15 minutes (from decision traces)
+    available_from:
+      t_virtual_ms: 0
+    generator:
+      name: static.table
+      params:
+        cols:
+        - window
+        - helper tasks started
+        - Gemini first tries
+        - Gemini 200s
+        - Gemini 429s
+        - restarted one tier up
+        rows:
+        - - 09:30-09:45
+          - '44'
+          - '44'
+          - '44'
+          - '0'
+          - '0'
+        - - 09:45-10:00
+          - '42'
+          - '42'
+          - '42'
+          - '0'
+          - '0'
+        - - 10:00-10:15
+          - '45'
+          - '45'
+          - '45'
+          - '0'
+          - '0'
+        - - 10:15-10:30
+          - '43'
+          - '43'
+          - '36'
+          - '7'
+          - '7'
+        - - 10:30-10:45
+          - '46'
+          - '46'
+          - '38'
+          - '8'
+          - '8'
+        note: Helper load is flat. Every 429 is a first try that Pi ended at once; the plugin then restarted the helper fresh on the middle tier.
 actions:
   - id: read-gemini-usage
     component_id: gemini-api

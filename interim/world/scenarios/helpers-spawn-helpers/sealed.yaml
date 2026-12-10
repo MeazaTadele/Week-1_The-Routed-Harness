@@ -16,15 +16,18 @@ answer_key:
   root_causes: [{component_id: helper-sessions, mechanism: traffic_spike}]
   milestones:
     - id: m-1
-      description: Helpers send about four times their usual number of tasks since about 10:00
-      evidence_ids: [ev-helper-runners, ev-helper-routing]
+      description: "Only helpers are failing: lead sessions on NVIDIA run as usual"
+      evidence_ids: [ev-runners, ev-nvidia-status, ev-helper-metrics]
     - id: m-2
-      description: Gemini refuses the extra calls while its limit on our key is still 15 a minute
-      evidence_ids: [ev-gemini-status, ev-gemini-log, ev-helper-429s]
+      description: "Helper tasks went up about four times since about 10:00, most of them started by other helpers"
+      evidence_ids: [ev-helper-runners, ev-helper-routing, ev-helper-metrics]
     - id: m-3
-      description: Since the cl3 image helpers load the plugin and start helpers of their own
-      evidence_ids: [ev-trace-nested, ev-msg-image]
-  diagnostic_evidence_ids: [ev-helper-runners, ev-helper-routing, ev-gemini-status, ev-gemini-log, ev-helper-429s]
+      description: "Gemini refuses the extra calls while its limit on our key is still 15 a minute"
+      evidence_ids: [ev-gemini-status, ev-gemini-log, ev-helper-429s, ev-gemini-limits]
+    - id: m-4
+      description: "Since the cl3 image, helpers load the plugin and are offered the helper tool"
+      evidence_ids: [ev-trace-nested, ev-msg-image, ev-ci-deploys]
+  diagnostic_evidence_ids: [ev-helper-metrics, ev-helper-routing, ev-helper-runners, ev-nvidia-status, ev-runners]
   # The forum post and the 10:20 model refresh point at Google. Ruled out: the status page still
   # shows 15 rpm, the changelog says limits are unchanged, and helper load is about four times normal.
   decoy_evidence_ids: [ev-msg-forum, ev-gemini-changelog]
@@ -41,8 +44,10 @@ answer_key:
 # code change outside this world.
 oracle:
   actions:
+    - {action_id: read-helper-policy, params: {}}
     - {action_id: read-helper-results, params: {}}
     - {action_id: pause-helpers, params: {}}
     - {action_id: read-gemini-usage, params: {}}
+    - {action_id: read-helper-results, params: {}}
 
 grader: {version: 1.0.0}

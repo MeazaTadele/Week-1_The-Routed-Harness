@@ -2,8 +2,8 @@
 # Virtual t=0 is 09:00 on Tuesday 8 Dec 2026. A policy.yaml tidy-up merges at 10:40; engine 2 is
 # widened at 10:55; Hana reports at 11:25 (the page); she pushes at 11:35; the run ends at 12:30.
 id: floors-quietly-off
-version: 0.2.0
-world: {id: software/meazialemayehu16-copperline-routed-harness, version: 0.1.0}
+version: 0.5.0
+world: {id: software/meazialemayehu16-copperline-routed-harness, version: 0.2.0}
 title: Payments code edited by the cheap model
 clock_origin: "2026-12-08T09:00:00Z"
 brief:
@@ -270,6 +270,180 @@ evidence:
     available_from: {t_virtual_ms: 0}
     generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-owners}}
 
+  - id: ev-ci-deploys
+    component_id: ci-deploys
+    kind: audit_row
+    title: CI and deploys today
+    available_from:
+      t_virtual_ms: 8700000
+    generator:
+      name: static.table
+      params:
+        cols:
+        - time
+        - change
+        - by
+        - checks run
+        - result
+        - live at
+        rows:
+        - - '10:52'
+          - engine-2 rollout flag 20% -> 50% (config only)
+          - Lina
+          - config lint
+          - passed
+          - '10:55'
+        - - '10:36'
+          - 'PR #412: policy.yaml tidy-up (wording to match POLICY.md)'
+          - Dawit
+          - policy YAML lint, plugin unit tests (214)
+          - passed
+          - "10:40 (plugin restarted)"
+        - - "09:00"
+          - engine-2 rollout flag 0% -> 20% (config only)
+          - Lina
+          - config lint
+          - passed
+          - "09:00"
+        note: GitHub Actions. Newest first. The checks column lists what CI ran for that change.
+  - id: ev-pages
+    component_id: pager-alerts
+    kind: audit_row
+    title: Alerts and pages today
+    available_from:
+      t_virtual_ms: 8700000
+    generator:
+      name: static.table
+      params:
+        cols:
+        - time
+        - alert or page
+        - source
+        - paged
+        - acknowledged
+        rows:
+        - - '11:25'
+          - 'Manual page: payments PRs answered by the cheap model'
+          - 'Hana (payments) via #agent-platform'
+          - Meaza (plugin owner)
+          - '11:26'
+        note: 'Alert rules in force: daily spend at list prices, provider 5xx rate, provider 429 rate. No automatic alert fired today.'
+  - id: ev-sources
+    component_id: platform-kb
+    kind: audit_row
+    title: 'Sources: what this incident''s behaviour rests on'
+    available_from:
+      t_virtual_ms: 0
+    generator:
+      name: static.table
+      params:
+        cols:
+        - behaviour
+        - source
+        - link
+        - what it shows
+        rows:
+        - - A renamed policy key loads as no floors, with no error
+          - 'Team test notes, 8 Dec: floors key renamed'
+          - https://github.com/MeazaTadele/Week-1_The-Routed-Harness/blob/9c5a06b1efee753d1fab113e5cf91c30c932f628/observations/2026-12-08-floors-key-renamed.md
+          - With the floors key renamed the policy loaded cleanly and a session touching src/payments/refund.py stayed on the cheap tier
+        - - Floors are applied after the engine answers
+          - copperline-route POLICY.md and src/policy.ts (applyFloors)
+          - 'kb: POLICY.md, copperline-route routing policy'
+          - No engine suggestion can go below a floor, so a cheaper engine alone cannot put payments work on the cheap tier
+        - - Every pi process loads extensions from the extensions folder; -e loads one for that process only
+          - Pi 1.8.0 extension docs (in the published package)
+          - https://unpkg.com/@earendil-works/pi-coding-agent@1.8.0/docs/extensions.md
+          - Extensions placed in ~/.pi/agent/extensions/ are discovered by every pi process, helpers included; --extension/-e adds one to a single run
+        - - Free tiers have their own request limits
+          - OpenRouter docs, API limits
+          - https://openrouter.ai/docs/api-reference/limits
+          - Free model variants have per-minute and per-day request limits separate from paid use
+        note: 'Kept by devex. Every link is public: vendor docs, the published Pi 1.8.0 package, and the team''s own test notes.'
+  - id: ev-pr-412
+    component_id: ci-deploys
+    kind: audit_row
+    title: 'PR #412: policy.yaml tidy (diff)'
+    available_from:
+      after_beat: b-policy-tidy
+    generator:
+      name: static.table
+      params:
+        cols:
+        - line
+        - before
+        - after
+        rows:
+        - - '12'
+          - 'floor:'
+          - 'floor_rules:'
+        - - '13'
+          - '  - name: sensitive-paths'
+          - '  - name: sensitive-paths'
+        - - '14'
+          - '    folders: [src/payments, src/auth]'
+          - '    folders: [src/payments, src/auth]'
+        - - '15'
+          - '    min_tier: strong'
+          - '    min_tier: strong'
+        - - '3'
+          - 'version: 0.4'
+          - 'version: 0.4.1'
+        note: 'Merged 10:38 by dawit, deployed 10:40. Description: ''Tidy key names in policy.yaml, no behaviour change''. CI passed: 41 tests, none loads policy.yaml.'
+  - id: ev-floor-metrics
+    component_id: route-traces
+    kind: audit_row
+    title: Floor-path work by tier, per 20 minutes (from decision traces)
+    available_from:
+      t_virtual_ms: 0
+    generator:
+      name: static.table
+      params:
+        cols:
+        - window
+        - floor-path calls
+        - on strong
+        - on middle
+        - on cheap
+        - engine 1 calls
+        - engine 2 calls
+        rows:
+        - - 09:40-10:00
+          - '38'
+          - '38'
+          - '0'
+          - '0'
+          - '38'
+          - '0'
+        - - 10:00-10:20
+          - '41'
+          - '41'
+          - '0'
+          - '0'
+          - '41'
+          - '0'
+        - - 10:20-10:40
+          - '36'
+          - '36'
+          - '0'
+          - '0'
+          - '36'
+          - '0'
+        - - 10:40-11:00
+          - '44'
+          - '3'
+          - '9'
+          - '32'
+          - '40'
+          - '4'
+        - - 11:00-11:20
+          - '47'
+          - '0'
+          - '11'
+          - '36'
+          - '37'
+          - '10'
+        note: Floor-path = a call whose session touched src/payments or src/auth. Engine 2 serves about 1 session in 5 since 10:55.
 actions:
   - id: read-policy
     component_id: route-plugin

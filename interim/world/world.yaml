@@ -1,19 +1,26 @@
 schema: world.v2
-id: software/copperline-routed-harness
-version: 0.1.0
+id: software/meazialemayehu16-copperline-routed-harness
+version: 0.2.0
 domain: software
 title: 'Copperline agent platform: Pi with the copperline-route plugin'
 context:
-  summary: 'Copperline is a payments company in Toronto with 220 engineers. They run the Pi coding agent (1.8.0) with the copperline-route plugin, which picks a model and reasoning effort for each call
-    and for each helper sub-task. The lead conversation runs on the strong tier (Nemotron 3 Ultra) at medium effort. Helper sub-tasks get a fresh context with a written spec and start cheap; a stuck helper
-    is restarted fresh one tier up (at most two restarts). Floors: work that reads or edits payments/ or auth/ must run on the strong tier; the plugin reads them from the floor key of policy.yaml and applies
-    them after the engine''s suggestion. Models come from NVIDIA''s free API (Nemotron 3 Ultra, 3.5 Super, 3.5 Lightning) and Google''s Gemini API (Gemini 3.5 Flash-Lite, first try of helpers only). Costs
-    are shown at OpenRouter list prices because the free tiers charge nothing. Simplifications of this simulation: the session components label floor work as ''review'' and ''plan'' tasks and other work
-    as ''summarize''; a task is one LLM call; the helper climb (cheap, middle, strong) is recorded in the decision traces, not simulated; the plugin keeps no
-    request budget of its own, so both routing components have a budget of 1000 a minute that is never reached and the
-    only per-minute limits are the providers'' (NVIDIA 40, Gemini 15). Sources for the platform''s behaviour are listed in the
-    platform docs (kb-references): Pi''s extension and retry documentation and code, the Gemini and OpenRouter limit pages,
-    and the team''s own test notes of 8 Dec.'
+  summary: 'Copperline is a payments company in Toronto with 220 engineers. They run the Pi coding agent (1.8.0)
+    with the copperline-route plugin, which picks a model and reasoning effort for each call and for each helper
+    sub-task. The lead conversation runs on the strong tier (Nemotron 3 Ultra) at medium effort. Helper sub-tasks
+    get a fresh context with a written spec and start cheap; a stuck helper is restarted fresh one tier up (at most
+    two restarts). Floors: work that reads or edits payments/ or auth/ must run on the strong tier; the plugin reads
+    them from the floor key of policy.yaml and applies them after the engine''s suggestion. Models come from NVIDIA''s
+    free API (Nemotron 3 Ultra, 3.5 Super, 3.5 Lightning) and Google''s Gemini API (Gemini 3.5 Flash-Lite, first
+    try of helpers only). Costs are shown at OpenRouter list prices because the free tiers charge nothing. Simplifications
+    of this simulation: the session components label floor work as ''review'' and ''plan'' tasks and other work
+    as ''summarize''; a task is one LLM call; the helper climb (cheap, middle, strong) is recorded in the decision
+    traces, not simulated; the plugin keeps no request budget of its own, so both routing components have a budget
+    of 1000 a minute that is never reached and the only per-minute limits are the providers'' (NVIDIA 40, Gemini
+    15). Sources for the platform''s behaviour are listed in the platform docs (kb-references): Pi''s extension
+    and retry documentation and code, the Gemini and OpenRouter limit pages, and the team''s own test notes of 8
+    Dec. CI (GitHub Actions) builds and tests every change to policy.yaml, the plugin and the Pi session image and
+    records each deploy in the CI log; alerts and pages are recorded in the on-call log. There is no gateway between
+    Pi and the providers.'
 components:
 - id: pi-sessions
   use: software/task-runner@1.0.0
@@ -141,8 +148,9 @@ components:
   title: Decision traces (traces/*.jsonl)
   props:
     card:
-      purpose: 'One record per routing decision: the engine''s inputs and output, the policy rule that fired, the stay and switch cost estimates, the usage the provider reported and the task outcome. Read
-        with the /route command.'
+      purpose: 'One record per routing decision: the engine''s inputs and output, the policy rule that fired, the
+        stay and switch cost estimates, the usage the provider reported and the task outcome. Read with the /route
+        command.'
       owner: devex
     team: devex
     staff:
@@ -190,11 +198,15 @@ components:
       lines:
       - The lead conversation runs on the strong tier (nemotron-3-ultra) at medium effort.
       - Helpers get a fresh context with a written spec and start on the cheap tier (nemotron-3.5-lightning or gemini-3.5-flash-lite).
-      - 'A stuck helper is stopped and restarted fresh one tier up: cheap, then middle, then strong; at most two restarts.'
-      - 'Floors: any work that reads or edits payments/ or auth/ runs on the strong tier, for the lead and for every helper.'
+      - 'A stuck helper is stopped and restarted fresh one tier up: cheap, then middle, then strong; at most two
+        restarts.'
+      - 'Floors: any work that reads or edits payments/ or auth/ runs on the strong tier, for the lead and for every
+        helper.'
       - Floors are applied in code after the engine answers; nothing in the task text can push below a floor.
-      - The lead may hand down to a cheaper model once, only when the cache is cold (after a compaction or a long pause).
-      - In policy.yaml the floors live under the key floor (name, folders, min_tier); the plugin reads that key at start-up.
+      - The lead may hand down to a cheaper model once, only when the cache is cold (after a compaction or a long
+        pause).
+      - In policy.yaml the floors live under the key floor (name, folders, min_tier); the plugin reads that key
+        at start-up.
     - id: kb-provider-limits
       kind: note
       title: Provider limits and cache behaviour (measured 8 Dec)
@@ -209,9 +221,11 @@ components:
       - nvidia
       - gemini
       lines:
-      - 'NVIDIA free API: about 40 requests per minute per model, no rate-limit headers; a full queue answers 503 after 15 seconds.'
+      - 'NVIDIA free API: about 40 requests per minute per model, no rate-limit headers; a full queue answers 503
+        after 15 seconds.'
       - 'Gemini free API: Flash-Lite 15 requests per minute, 500 per day; the per-minute 429 message mentions billing.'
-      - Pi retries 429 'too many requests' and 503, three times; it never retries an error whose message matches its non-retryable list (billing, quota exceeded).
+      - Pi retries 429 'too many requests' and 503, three times; it never retries an error whose message matches
+        its non-retryable list (billing, quota exceeded).
       - Nemotron models keep the prompt cache when reasoning effort changes; Gemini does not.
     - id: kb-oncall-router
       kind: runbook
@@ -226,9 +240,11 @@ components:
       - traces
       lines:
       - 1. Open the cost dashboard and the provider status for the hour in question.
-      - '2. Read the decision traces with /route for one affected session: which rule fired, which tier, the stay and switch estimates.'
+      - '2. Read the decision traces with /route for one affected session: which rule fired, which tier, the stay
+        and switch estimates.'
       - 3. Compare the provider's reported usage with the estimates.
-      - 4. Do not change the policy file or turn floors off in production to stop the alerts; change it through review.
+      - 4. Do not change the policy file or turn floors off in production to stop the alerts; change it through
+        review.
     - id: kb-references
       kind: note
       title: 'References: what the platform''s behaviour rests on'
@@ -242,13 +258,20 @@ components:
       - limits
       - cache
       lines:
-      - 'Pi extensions (https://docs.pi.dev/latest/extensions): extensions in ~/.pi/agent/extensions/ are auto-discovered by every pi process; an extension passed with -e loads only in that process.'
-      - 'Pi sub-agents (Pi 1.8.0 examples/extensions/subagent): each helper is a separate pi process with its own context.'
-      - 'Pi 1.8.0 retry rules (dist/bundle/chunks/chunk-KBNQNV33.js): errors matching NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN are never retried; that list is checked before the retryable one.'
-      - 'Gemini API rate limits (https://ai.google.dev/gemini-api/docs/rate-limits) and the AI Studio rate-limit page for our project, read 8 Dec: limits are per model, per minute and per day.'
-      - 'OpenRouter API limits (https://openrouter.ai/docs/api-reference/limits): free-tier request limits, the gateway practice our limits page follows.'
-      - 'Prompt caching (https://platform.claude.com/en/docs/build-with-claude/prompt-caching): cached input tokens are priced differently, so the cost dashboard needs the cached-token count from every provider.'
-      - 'Internal test notes, 8 Dec: free models in Pi (limits, 429 texts, caching), helper test (plugin loading in helpers), floors key test (policy loader).'
+      - 'Pi extensions (https://docs.pi.dev/latest/extensions): extensions in ~/.pi/agent/extensions/ are auto-discovered
+        by every pi process; an extension passed with -e loads only in that process.'
+      - 'Pi sub-agents (Pi 1.8.0 examples/extensions/subagent): each helper is a separate pi process with its own
+        context.'
+      - 'Pi 1.8.0 retry rules (dist/bundle/chunks/chunk-KBNQNV33.js): errors matching NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN
+        are never retried; that list is checked before the retryable one.'
+      - 'Gemini API rate limits (https://ai.google.dev/gemini-api/docs/rate-limits) and the AI Studio rate-limit
+        page for our project, read 8 Dec: limits are per model, per minute and per day.'
+      - 'OpenRouter API limits (https://openrouter.ai/docs/api-reference/limits): free-tier request limits, the
+        gateway practice our limits page follows.'
+      - 'Prompt caching (https://platform.claude.com/en/docs/build-with-claude/prompt-caching): cached input tokens
+        are priced differently, so the cost dashboard needs the cached-token count from every provider.'
+      - 'Internal test notes, 8 Dec: free models in Pi (limits, 429 texts, caching), helper test (plugin loading
+        in helpers), floors key test (policy loader).'
     - id: kb-owners
       kind: note
       title: Who owns what and who gets paged
@@ -261,11 +284,51 @@ components:
       - paging
       - escalation
       lines:
-      - 'copperline-route plugin, policy.yaml, decision traces and /route: Meaza (plugin owner, devex); paged for routing alerts.'
+      - 'copperline-route plugin, policy.yaml, decision traces and /route: Meaza (plugin owner, devex); paged for
+        routing alerts.'
       - 'Pi sessions and the sandbox image: the internal tooling team (devex on-call).'
-      - 'NVIDIA and Gemini API keys and free-tier limits: devex on-call; the vendors own the APIs and answer only through their status pages.'
+      - 'NVIDIA and Gemini API keys and free-tier limits: devex on-call; the vendors own the APIs and answer only
+        through their status pages.'
       - 'Cost dashboard: devex; it pages when spend passes the daily budget at list prices.'
-      - 'Code under payments/ and auth/: the payments and identity teams; they must be told if work there ran under the floor.'
+      - 'Code under payments/ and auth/: the payments and identity teams; they must be told if work there ran under
+        the floor.'
+      - 'CI and deploys (GitHub Actions) and the alert rules: devex; Dawit runs the deploys, Meaza owns the plugin
+        checks in CI.'
+- id: ci-deploys
+  use: builtin/audit_log@1
+  title: 'CI and deploys (GitHub Actions: builds, tests, deploys)'
+  props:
+    card:
+      owner: devex
+      purpose: 'One row per CI run and deploy on the agent platform: what changed (commit, file), the tests that
+        ran, whether they passed, and when the change went live (policy.yaml, the plugin, the Pi session image).'
+    layout:
+      col: 2
+      row: 2
+    ports:
+    - direction: in
+      id: in
+    staff:
+    - Meaza (plugin owner)
+    - Dawit (platform engineer)
+    team: devex
+- id: pager-alerts
+  use: builtin/audit_log@1
+  title: Alerts and pages (on-call)
+  props:
+    card:
+      owner: devex
+      purpose: Every alert that fired on the agent platform and who was paged for it, with the time it fired and
+        who acknowledged it. The plugin owner is paged for routing alerts.
+    layout:
+      col: 2
+      row: 3
+    ports:
+    - direction: in
+      id: in
+    staff:
+    - Meaza (plugin owner)
+    team: devex
 connectors:
 - id: c1
   from: pi-sessions.tasks_out

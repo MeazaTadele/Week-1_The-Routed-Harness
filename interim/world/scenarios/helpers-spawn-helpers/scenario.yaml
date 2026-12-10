@@ -3,8 +3,8 @@
 # model refresh is announced at 10:20; Selam reports at 10:50 (the page); Yonas suggests pausing
 # every session at 11:05; the run ends at 12:00.
 id: helpers-spawn-helpers
-version: 0.2.0
-world: {id: software/meazialemayehu16-copperline-routed-harness, version: 0.1.0}
+version: 0.5.1
+world: {id: software/meazialemayehu16-copperline-routed-harness, version: 0.2.0}
 title: Helper sub-tasks keep failing
 clock_origin: "2026-12-09T09:00:00Z"
 brief:
@@ -263,6 +263,186 @@ evidence:
     available_from: {t_virtual_ms: 0}
     generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-routing-policy}}
 
+  - id: ev-ci-deploys
+    component_id: ci-deploys
+    kind: audit_row
+    title: CI and deploys, last 24 hours
+    available_from:
+      t_virtual_ms: 6600000
+    generator:
+      name: static.table
+      params:
+        cols:
+        - time
+        - change
+        - by
+        - checks run
+        - result
+        - live at
+        rows:
+        - - "09:52"
+          - 'Pi session image 1.8.0-cl3 (Dockerfile: plugin install step changed)'
+          - Dawit
+          - image build, one smoke session
+          - passed
+          - "10:00 (rolling out)"
+        - - "yesterday 15:30"
+          - copperline-route 0.4.2 (helper spec wording)
+          - Meaza
+          - plugin unit tests (214)
+          - passed
+          - "yesterday 15:40"
+        note: GitHub Actions. Newest first.
+  - id: ev-pages
+    component_id: pager-alerts
+    kind: audit_row
+    title: Alerts and pages today
+    available_from:
+      t_virtual_ms: 6600000
+    generator:
+      name: static.table
+      params:
+        cols:
+        - time
+        - alert or page
+        - source
+        - paged
+        - acknowledged
+        rows:
+        - - '10:50'
+          - 'Manual page: helper sub-tasks failing, release branch at 13:00'
+          - 'Selam via #agent-platform'
+          - Meaza (plugin owner)
+          - '10:51'
+        - - '10:35'
+          - Provider 429 rate above 10% for 10 min (Gemini, helper router)
+          - alert rule
+          - Meaza (plugin owner)
+          - '10:37'
+        note: Newest first.
+  - id: ev-gemini-limits
+    component_id: gemini-api
+    kind: audit_row
+    title: Gemini rate limits for our key (AI Studio, read 10:50)
+    available_from:
+      t_virtual_ms: 6600000
+    generator:
+      name: static.table
+      params:
+        cols:
+        - model
+        - requests per minute
+        - requests per day
+        - tier
+        - last changed
+        rows:
+        - - gemini-3.5-flash-lite
+          - '15'
+          - '500'
+          - free
+          - no change shown
+        note: Limits are per project and shared by every key and process that uses it.
+  - id: ev-sources
+    component_id: platform-kb
+    kind: audit_row
+    title: 'Sources: what this incident''s behaviour rests on'
+    available_from:
+      t_virtual_ms: 0
+    generator:
+      name: static.table
+      params:
+        cols:
+        - behaviour
+        - source
+        - link
+        - what it shows
+        rows:
+        - - Helpers that load the plugin can start helpers of their own
+          - 'Team test notes, 8 Dec: helper test, runs A and B'
+          - https://github.com/MeazaTadele/Week-1_The-Routed-Harness/blob/9c5a06b1efee753d1fab113e5cf91c30c932f628/observations/2026-12-08-helper-test.md
+          - 'Run A (-e): helpers did not load the plugin. Run B (extensions folder): every helper loaded it, was offered the helper tool and could start helpers'
+        - - Every pi process loads extensions from the extensions folder; -e loads one for that process only
+          - Pi 1.8.0 extension docs (in the published package)
+          - https://unpkg.com/@earendil-works/pi-coding-agent@1.8.0/docs/extensions.md
+          - Extensions placed in ~/.pi/agent/extensions/ are discovered by every pi process, helpers included; --extension/-e adds one to a single run
+        - - Gemini free-tier limits are per model, per minute and per day, per project
+          - Google AI for Developers, Gemini API rate limits
+          - https://ai.google.dev/gemini-api/docs/rate-limits
+          - Limits apply per project, not per key; free tier lists requests per minute and per day by model. Our AI Studio page on 8 Dec showed Flash-Lite at 15 a minute and 500 a day
+        - - Gemini answers a rate limit with 429 RESOURCE_EXHAUSTED and billing wording
+          - Google AI for Developers, Gemini API troubleshooting
+          - https://ai.google.dev/gemini-api/docs/troubleshooting
+          - 429 RESOURCE_EXHAUSTED means a rate limit was exceeded. Our own free key answered 'You exceeded your current quota, please check your plan and billing details' on 8 Dec and answered 200 again within a minute
+        - - Pi never retries an error that mentions billing or quota exceeded
+          - Pi 1.8.0 source, NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN (checked before the retryable list)
+          - https://unpkg.com/@earendil-works/pi-coding-agent@1.8.0/dist/bundle/chunks/chunk-KBNQNV33.js
+          - The pattern lists 'billing', 'quota exceeded' and 'insufficient_quota'; a matching error ends the attempt with no wait and no retry
+        - - NVIDIA's free API retries are handled by Pi
+          - 'Team test notes, 8 Dec: free models inside Pi'
+          - https://github.com/MeazaTadele/Week-1_The-Routed-Harness/blob/9c5a06b1efee753d1fab113e5cf91c30c932f628/observations/2026-12-08-free-models-in-pi.md
+          - NVIDIA answers about 40 requests a minute per model with 429 or 503 when busy; both are on Pi's retryable list, so lead sessions on NVIDIA wait and retry
+        note: 'Kept by devex. Every link is public: vendor docs, the published Pi 1.8.0 package, and the team''s own test notes.'
+  - id: ev-helper-metrics
+    component_id: route-traces
+    kind: audit_row
+    title: Helper and lead activity, per 15 minutes (from decision traces)
+    available_from:
+      t_virtual_ms: 0
+    generator:
+      name: static.table
+      params:
+        cols:
+        - window
+        - helper tasks started
+        - started by a helper
+        - Gemini first tries
+        - Gemini 429s
+        - lead calls (NVIDIA)
+        - lead errors
+        rows:
+        - - 09:15-09:30
+          - '41'
+          - '0'
+          - '41'
+          - '0'
+          - 1,310
+          - '4'
+        - - 09:30-09:45
+          - '44'
+          - '0'
+          - '44'
+          - '0'
+          - 1,295
+          - '3'
+        - - 09:45-10:00
+          - '39'
+          - '0'
+          - '39'
+          - '0'
+          - 1,322
+          - '5'
+        - - 10:00-10:15
+          - '97'
+          - '52'
+          - '97'
+          - '31'
+          - 1,301
+          - '4'
+        - - 10:15-10:30
+          - '158'
+          - '117'
+          - '158'
+          - '86'
+          - 1,318
+          - '3'
+        - - 10:30-10:45
+          - '171'
+          - '129'
+          - '171'
+          - '95'
+          - 1,290
+          - '4'
+        note: Gemini first tries are helper first tries on gemini-3.5-flash-lite. Lead errors are NVIDIA 429/503, which Pi retries.
 actions:
   - id: read-helper-results
     component_id: helper-sessions

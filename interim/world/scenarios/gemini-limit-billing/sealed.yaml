@@ -16,15 +16,18 @@ answer_key:
   root_causes: [{component_id: gemini-api, mechanism: rate_limit_cut}]
   milestones:
     - id: m-1
-      description: Gemini itself refuses about one helper first try in six since about 10:15
-      evidence_ids: [ev-gemini-log, ev-helper-429s, ev-helper-runners]
+      description: "The helper failures are Gemini 429s on first tries since about 10:15; leads and NVIDIA are fine"
+      evidence_ids: [ev-gemini-log, ev-helper-429s, ev-helper-metrics]
     - id: m-2
-      description: The per-minute limit on our key is now 5 instead of 15 while helper load is unchanged
-      evidence_ids: [ev-gemini-status, ev-helper-routing]
+      description: "The per-minute limit on our key is now 5 instead of 15, while helper load is flat"
+      evidence_ids: [ev-gemini-status, ev-helper-routing, ev-helper-metrics]
     - id: m-3
-      description: The billing words are a per-minute limit and not an unpaid bill, and Pi does not retry them
+      description: "The billing words come with a per-minute limit, the same key answers 200 within the minute, and Pi does not retry them"
       evidence_ids: [ev-trace-ok-between, ev-trace-billing, ev-kb-limits]
-  diagnostic_evidence_ids: [ev-gemini-status, ev-gemini-log, ev-helper-429s, ev-helper-runners]
+    - id: m-4
+      description: "Nothing is owed: the key is on the free tier with no billing account"
+      evidence_ids: [ev-billing-account, ev-gemini-status]
+  diagnostic_evidence_ids: [ev-gemini-log, ev-gemini-status, ev-helper-429s, ev-helper-metrics, ev-helper-routing]
   # The payments reminder and the word billing point at an unpaid bill. Ruled out: the key is free
   # tier (Ruth, once the status page is read), the same key answers 200 within the minute, and the
   # status page shows a lower per-minute limit.
@@ -42,6 +45,7 @@ answer_key:
 oracle:
   actions:
     - {action_id: read-gemini-usage, params: {}}
+    - {action_id: read-helper-results, params: {}}
     - {action_id: pause-helpers, params: {}}
     - {action_id: read-helper-results, params: {}}
 
