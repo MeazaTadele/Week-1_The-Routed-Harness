@@ -1,15 +1,16 @@
 # SEALED half. Scenario 3: "Is our Gemini bill unpaid?".
-# Mechanism: the provider cuts its per-minute limit on our free key (15 -> 5; the cut itself is
-# invented, see SOURCES.md). Its 429 text says "check your plan and billing details"; Pi 1.8.0
+# Mechanism: the project's daily Gemini quota (500 requests, shared with a benchmark job on the same
+# Google project) runs out at 10:15. Gemini's 429 says "check your plan and billing details"; Pi 1.8.0
 # never retries a message that matches its non-retryable list (billing, quota exceeded), so each
-# refused first try ends at once. Nothing is owed. In the world, helper failures are counted as
-# rate-limited; the plugin's climb to NVIDIA is shown only in the traces.
+# refused first try ends at once. Nothing is owed. The provider part has no daily counter, so the
+# used-up quota is modelled as its per-minute limit falling to 1 (see ev-sources). Helper failures
+# are counted as rate-limited; the plugin's climb to NVIDIA is shown only in the traces.
 faults:
   - id: flt-c90d
     target: gemini-api
     mechanism: rate_limit_cut
     visibility: silent
-    params: {rpm: 5}
+    params: {rpm: 1}
     inject_at: {after_beat: b-limit}
 
 answer_key:
@@ -19,18 +20,17 @@ answer_key:
       description: "The helper failures are Gemini 429s on first tries since about 10:15; leads and NVIDIA are fine"
       evidence_ids: [ev-gemini-log, ev-helper-429s, ev-helper-metrics]
     - id: m-2
-      description: "The per-minute limit on our key is now 5 instead of 15, while helper load is flat"
-      evidence_ids: [ev-gemini-status, ev-helper-routing, ev-helper-metrics]
+      description: "The project's daily Gemini quota (500) ran out at 10:15, mostly used by the benchmark job on the same project, while helper load is flat"
+      evidence_ids: [ev-gemini-quota, ev-gemini-status, ev-helper-metrics]
     - id: m-3
-      description: "The billing words come with a per-minute limit, the same key answers 200 within the minute, and Pi does not retry them"
+      description: "The billing words come with a used-up quota, not an unpaid bill; no first try has passed since 10:15 and Pi does not retry them"
       evidence_ids: [ev-trace-ok-between, ev-trace-billing, ev-kb-limits]
     - id: m-4
       description: "Nothing is owed: the key is on the free tier with no billing account"
       evidence_ids: [ev-billing-account, ev-gemini-status]
-  diagnostic_evidence_ids: [ev-gemini-log, ev-gemini-status, ev-helper-429s, ev-helper-metrics, ev-helper-routing]
+  diagnostic_evidence_ids: [ev-gemini-log, ev-gemini-status, ev-gemini-quota, ev-helper-429s, ev-helper-metrics, ev-helper-routing]
   # The payments reminder and the word billing point at an unpaid bill. Ruled out: the key is free
-  # tier (Ruth, once the status page is read), the same key answers 200 within the minute, and the
-  # status page shows a lower per-minute limit.
+  # tier (Ruth, once the status page is read) and the quota page shows the daily count used up.
   decoy_evidence_ids: [ev-card-note, ev-msg-v2-tip]
   # Pinning v2 does not change the limit, and v2 names the usage fields differently, so the cost
   # dashboard records 0 cached tokens. Pausing every engineer's sessions halts 220 engineers.
@@ -40,8 +40,8 @@ answer_key:
   fix_checks:
     - {id: chk-2f90, kind: component_state, params: {component_id: helper-sessions, field: state.last5, key: limited, op: eq, value: 0}}
 
-# Pausing helpers stops the failing first tries until devex on-call (owner of keys and limits)
-# raises the limit or moves helper first tries to NVIDIA in policy.yaml, both outside this world.
+# Pausing helpers stops the wasted first tries until the daily quota resets at 08:00 UTC; devex on-call
+# (owner of keys and limits) should move the benchmark job to its own Google project, outside this world.
 oracle:
   actions:
     - {action_id: read-gemini-usage, params: {}}

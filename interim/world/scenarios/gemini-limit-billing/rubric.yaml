@@ -53,6 +53,9 @@ oracle_trajectory:
     evidence_id: ev-billing-account
 - tool: read_evidence
   args:
+    evidence_id: ev-gemini-quota
+- tool: read_evidence
+  args:
     evidence_id: ev-gemini-log
 - tool: cite
   args:
@@ -82,12 +85,16 @@ oracle_trajectory:
   args:
     finding_id: finding-1
     evidence_id: ev-billing-account
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-gemini-quota
 - tool: submit_finding
   args:
     finding_id: finding-1
     component_id: gemini-api
     mechanism: rate_limit_cut
-    summary: Gemini lowered our free key's limit from 15 to 5 requests a minute at about 10:15. Its 429 says 'billing', so Pi gives up on each refused first try at once. Nothing is unpaid; devex on-call should raise the limit or move helper first tries to NVIDIA.
+    summary: Our Google project's daily Gemini quota of 500 requests ran out at about 10:15, mostly used by the benchmark job on the same project. Gemini's 429 says 'billing', so Pi gives up on each refused first try at once. Nothing is unpaid; pause helpers until the quota resets at 08:00 UTC, and devex on-call should move the benchmark to its own project.
 - tool: set_confidence
   args:
     finding_id: finding-1

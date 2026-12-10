@@ -1,9 +1,10 @@
 # Public half. Scenario 3: "Is our Gemini bill unpaid?" (caused by the provider and Pi's retry rule).
-# Virtual t=0 is 09:00 on Thursday 10 Dec 2026. Ruth forwards a Google payments reminder at 10:10;
-# Gemini's limit on our key drops at 10:15 (nothing announces it); Yonas suggests pinning API v2 at
-# 10:30; Abel reports at 10:45 (the page); the run ends at 12:00.
+# Virtual t=0 is 09:00 on Thursday 10 Dec 2026. A benchmark job (configuration A runs) has used the
+# same Google project since 07:00. Ruth forwards a Google payments reminder at 10:10; the project's
+# daily Gemini quota (500 requests) runs out at 10:15 (nothing announces it); Yonas suggests pinning
+# API v2 at 10:30; Abel reports at 10:45 (the page); the run ends at 12:00.
 id: gemini-limit-billing
-version: 0.5.1
+version: 0.6.0
 world: {id: software/meazialemayehu16-copperline-routed-harness, version: 0.2.0}
 title: Is our Gemini bill unpaid?
 clock_origin: "2026-12-10T09:00:00Z"
@@ -15,12 +16,12 @@ brief:
     now: "10:45"
     deadline: "12:00"
     nothing_paged: true
-    goal: Work out why helper first tries fail with a billing message, stop the failures safely, and say who has to act.
+    goal: Work out why helper first tries on Gemini fail with a billing message, stop the wasted tries safely, and say who has to act.
     reporter: abel
     team: Payments
     channel: agent-platform
     when: "10:45"
-    saw: For the last half hour some helper sub-tasks fail on their first try with "check your plan and billing details" from Gemini. Pi gives up on them straight away.
+    saw: For the last half hour nearly every helper sub-task fails on its first try with "check your plan and billing details" from Gemini. Pi gives up on them straight away.
     impact: My sessions wait for the retries and the refund change I'm on is due at noon. If we owe Google money, someone needs to pay it today.
     ask: Is our Gemini bill unpaid, and what should we do about these failures?
 duration_virtual_ms: 10800000
@@ -44,7 +45,7 @@ personas:
     tone: Practical and a bit impatient; wants a yes or no.
     knowledge_scope: [f-101, f-102]
     facts:
-      - {id: f-101, text: "It started around a quarter past ten. Not every helper fails, maybe one in six, and the same session works again a minute later."}
+      - {id: f-101, text: "It started around a quarter past ten. Since then nearly every helper fails on Gemini first, and waiting a few minutes doesn't help."}
       - {id: f-102, text: "The full message is 429 RESOURCE_EXHAUSTED, 'You exceeded your current quota, please check your plan and billing details.'"}
     disclosure:
       - {fact_id: f-101, when_asked_about: [when, started, every, often, how, many]}
@@ -57,7 +58,7 @@ personas:
       background: I'm a backend engineer on the payments team; I use Pi all day.
       responsibilities: [the refund service change due at noon]
       saw:
-        - {at: "10:45", what: "For the last half hour some helper sub-tasks fail on their first try with 'check your plan and billing details' from Gemini. Pi gives up on them straight away.", about: [helpers, billing, failed]}
+        - {at: "10:45", what: "For the last half hour nearly every helper sub-task fails on its first try with 'check your plan and billing details' from Gemini. Pi gives up on them straight away.", about: [helpers, billing, failed]}
       knows:
         - Ruth posted something about Google payments this morning.
       normal:
@@ -211,18 +212,19 @@ evidence:
   - id: ev-trace-ok-between
     component_id: route-traces
     kind: audit_row
-    title: "Decision traces: Gemini first tries, 10:39-10:41"
+    title: "Decision traces: Gemini first tries, 10:13-10:41"
     available_from: {t_virtual_ms: 6060000}
     generator:
       name: static.table
       params:
         cols: [time, helper, try, tier, provider answer]
         rows:
-          - ["10:41:01", h-9417, "1", "cheap (gemini-3.5-flash-lite)", "200"]
+          - ["10:41:01", h-9417, "1", "cheap (gemini-3.5-flash-lite)", "429 (billing details message)"]
           - ["10:40:01", h-9410, "1", "cheap (gemini-3.5-flash-lite)", "429 (billing details message)"]
-          - ["10:40:00", h-9409, "1", "cheap (gemini-3.5-flash-lite)", "200"]
-          - ["10:39:01", h-9401, "1", "cheap (gemini-3.5-flash-lite)", "200"]
-        note: Same API key on every row.
+          - ["10:15:20", h-9188, "1", "cheap (gemini-3.5-flash-lite)", "429 (billing details message)"]
+          - ["10:14:50", h-9187, "1", "cheap (gemini-3.5-flash-lite)", "200"]
+          - ["10:13:30", h-9183, "1", "cheap (gemini-3.5-flash-lite)", "200"]
+        note: Same API key on every row. No Gemini first try has answered 200 since 10:15.
   - id: ev-kb-limits
     component_id: platform-kb
     kind: log
@@ -316,10 +318,22 @@ evidence:
           - Pi 1.8.0 source, NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN (checked before the retryable list)
           - https://unpkg.com/@earendil-works/pi-coding-agent@1.8.0/dist/bundle/chunks/chunk-KBNQNV33.js
           - The pattern lists 'billing', 'quota exceeded' and 'insufficient_quota'; a matching error ends the attempt with no wait and no retry
-        - - Gemini free-tier limits are per model, per minute and per day, per project
+        - - Gemini free-tier limits are per model, per minute and per day, per project; the daily count resets at midnight Pacific
           - Google AI for Developers, Gemini API rate limits
           - https://ai.google.dev/gemini-api/docs/rate-limits
-          - Limits apply per project, not per key; free tier lists requests per minute and per day by model. Our AI Studio page on 8 Dec showed Flash-Lite at 15 a minute and 500 a day
+          - Limits apply per project, not per key, and requests-per-day quotas reset at midnight Pacific time. Our AI Studio page on 10 Dec showed Flash-Lite at 15 a minute, 250,000 tokens a minute and 500 a day
+        - - Our own Pi run stopped on this 429 and Pi did not retry it
+          - 'Team test notes, 10 Dec: plugin smoke runs (smoke-2)'
+          - https://github.com/MeazaTadele/Week-1_The-Routed-Harness/blob/010e73f7a229d2766b4c8df1978581780d77258d/observations/2026-12-10-plugin-smoke/README.md
+          - Two helpers and then the lead stopped on 'You exceeded your current quota, please check your plan and billing details'; Pi did not retry. That was the per-minute limit; the per-day limit answers with the same message and a different quota id (Google's error format; not yet seen by us)
+        - - Configuration A and the lead share one Google project
+          - 'Team test notes, 10 Dec: model pool tests (section on Gemini limits)'
+          - https://github.com/MeazaTadele/Week-1_The-Routed-Harness/blob/010e73f7a229d2766b4c8df1978581780d77258d/observations/2026-12-10-model-pool-tests.md
+          - 500 requests a day is about 3 to 5 tasks of 100 to 150 calls; every run on the project draws on the same daily count
+        - - Simplification in this world
+          - World component software/llm-provider 1.0.0
+          - https://swan.10academy.org
+          - The provider part has no daily counter, so the used-up daily quota is modelled as its per-minute limit falling to 1; its live status page shows 1 rpm and still lets about one call a minute through
         - - Gemini API versions
           - Google AI for Developers, API versions
           - https://ai.google.dev/gemini-api/docs/api-versions
@@ -333,6 +347,34 @@ evidence:
           - https://github.com/MeazaTadele/Week-1_The-Routed-Harness/blob/9c5a06b1efee753d1fab113e5cf91c30c932f628/observations/2026-12-08-free-models-in-pi.md
           - NVIDIA answers about 40 requests a minute per model with 429 or 503 when busy; both are on Pi's retryable list, so lead sessions on NVIDIA wait and retry
         note: 'Kept by devex. Every link is public: vendor docs, the published Pi 1.8.0 package, and the team''s own test notes.'
+  - id: ev-gemini-quota
+    component_id: platform-kb
+    kind: audit_row
+    title: 'Google AI Studio quota: project copperline-agents, Gemini 3.5 Flash-Lite (read 10:50)'
+    available_from:
+      t_virtual_ms: 0
+    generator:
+      name: static.table
+      params:
+        cols:
+        - limit
+        - allowed
+        - used
+        - resets
+        rows:
+        - - requests per minute
+          - '15'
+          - 6 (peak, 10:00-10:15)
+          - every minute
+        - - tokens per minute
+          - '250,000'
+          - 61,000 (peak, 10:00-10:15)
+          - every minute
+        - - requests per day
+          - '500'
+          - 500 (reached 10:15)
+          - 00:00 Pacific (08:00 UTC tomorrow)
+        note: Limits are per Google project and shared by every key on it. Of today's 500 requests, 371 came from the devex benchmark job (configuration A runs) on this project since 07:00; helper first tries used the rest.
   - id: ev-billing-account
     component_id: platform-kb
     kind: audit_row
@@ -395,16 +437,16 @@ evidence:
         - - 10:15-10:30
           - '43'
           - '43'
-          - '36'
-          - '7'
-          - '7'
+          - '1'
+          - '42'
+          - '42'
         - - 10:30-10:45
           - '46'
           - '46'
-          - '38'
-          - '8'
-          - '8'
-        note: Helper load is flat. Every 429 is a first try that Pi ended at once; the plugin then restarted the helper fresh on the middle tier.
+          - '0'
+          - '46'
+          - '46'
+        note: Helper load is flat. Every 429 is a first try that Pi ended at once; the plugin then restarted the helper fresh on the middle tier (NVIDIA).
 actions:
   - id: read-gemini-usage
     component_id: gemini-api

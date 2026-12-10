@@ -590,3 +590,13 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
 - **Seen:** in the first Harbor practice run of Best (tuning task `matthewwithanm__python-markdownify-200`, not held out), the lead made all its calls itself on Gemini and started no helper. With the lead on the same model as A, Best then costs what A costs: routing can only save through helpers on cheaper tiers.
 - **Decision:** the helper tool's guidance (Pi's system prompt) now names what to delegate (finding where code is defined or used, reading and summarising several files or long test output, running the tests and reporting failures) and what the lead keeps (deciding the fix, making the final edits).
 - **Risk, written down:** this changes the lead's behaviour, so Best is no longer "A plus routing" only; it is "A plus delegation plus routing". Delegation alone could change the pass rate either way. Listed in `KNOWN_GAPS.md`.
+
+## Decided (Claude, on Meaza's delegation) · 10 Dec 2026 · Scenario 3 rewritten around the daily Gemini quota
+
+- **Meaza's ask:** "change the gemini senario now, so our prediction doesnt fail later".
+- **What changed (Scenario 3, 0.5.1 → 0.6.0; world 0.2.0 and Scenarios 1 and 2 untouched):**
+  - The trigger is now the Google project's daily quota running out (500 requests a day), used up mostly by a benchmark job of configuration A runs on the same project. Before, it was an invented cut of the per-minute limit from 15 to 5.
+  - That is the real risk in the final runs: configuration A and the Best lead share one Google project, and the pacer covers the per-minute limits but not the daily one.
+  - Added a quota-page evidence item, plus source rows for Google's daily reset, our smoke-2 run and the simplification. Milestone 2 and the oracle's summary were updated to match.
+- **Why the world was not changed:** a new world version would need re-admission of all three scenarios on deadline day. The world still describes the 9 Dec wiring (lead on Ultra, helper first tries on Gemini); that is already disclosed in `KNOWN_GAPS.md`.
+- **The prediction number stays 0.65.** The event (a Gemini call ends on the billing 429 and Pi does not retry it) already happened on 10 Dec in smoke-2. Raising the number after seeing that would be hindsight, so only the event's wording and a dated note were added to `PREDICTIONS.md`.
