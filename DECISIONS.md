@@ -554,3 +554,17 @@ Evidence: observations/2026-12-10-model-pool-tests.md, section 6.
 - Why: it gives a real comparison with engine 1 (decide up front from the task vs decide from what happens during the run), the question the brief raises with TwinRouterBench.
 - Proposed, not confirmed by Meaza: the rule limits and word list in `engines/task-reader.yaml` (Claude's starting values; to be tuned on non-held-out tasks only).
 - How it plugs in: `EngineInput` gained an optional `task` field; engine 1 ignores it. The policy is unchanged, and floors still come after the engine (tested: an "easy" task touching `src/payments/` still runs on strong).
+
+## Decided (Claude, on Meaza's delegation "take your recommendation for decisions") · 10 Dec 2026 · Pacing for Gemini's free limits
+
+- **Problem (observed, 10 Dec, smoke test in real Pi 1.8.0 in Docker):** two helpers and the lead together crossed Gemini's 15 requests a minute. Gemini answered 429 "... check your plan and billing details", Pi did not retry, and both helpers and the lead stopped. This is exactly interim Scenario 3, happening for real.
+- **Pi's own retry cannot help:** its agent-level retry skips errors that mention "billing", and its provider-level retry (`retry.provider.maxRetries`) is not used by the Gemini provider in 1.8.0 (read in Pi's bundled code).
+- **Decision:** a pacer (`src/pacer.ts`, settings `pacing.yaml`) waits before a request so that, within any 60 s, requests and estimated tokens stay under 85% of the published free limits. It only waits; it never changes model, effort or conversation.
+- **Fairness:** the pacer is loaded the same way in A, B and Best (`--extension src/pacer.ts` alone for A and B; inside the plugin for Best). Otherwise A would fail most tasks on 429s and the comparison would measure rate limits, not routing.
+- **Limit:** it counts across the processes of one container only, so Gemini runs use one Harbor task at a time. The 500-a-day limit is not paced (see KNOWN_GAPS).
+- **Re-test:** the same task then finished; the pacer waited 43 s once and no 429 happened.
+
+## Fixed · 10 Dec 2026 · Helpers started on the strong tier
+
+- The smoke test showed both helpers starting on Gemini (strong): the helper start asked the engine from the lead's step, and engine 1 (which watches the run) keeps the current step when it has no clues.
+- Fix: the engine is asked from the bottom of the ladder, so a helper starts low unless the engine reads a reason in the spec (engine 2) or a floor applies. Re-test: a helper on `calc.py` started on Lightning; a helper whose spec named `src/payments/refund.py` started on strong (rule `helper-start:floor:sensitive-paths`).

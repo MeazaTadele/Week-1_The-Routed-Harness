@@ -94,7 +94,10 @@ export type HelperRecord = {
   note?: string;
 };
 
-export type TraceRecord = DecisionRecord | UsageRecord | CompactionRecord | PluginLoadedRecord | TaskEndRecord | HelperRecord;
+// The pacer waited before a request, to stay under a free-tier limit (pacing.yaml).
+export type PaceRecord = { kind: "pace"; task: string; agent?: string; time: string; model: string; waitedMs: number };
+
+export type TraceRecord = DecisionRecord | UsageRecord | CompactionRecord | PluginLoadedRecord | TaskEndRecord | HelperRecord | PaceRecord;
 
 // Writes records to one file. The file is created (with its folder) on first write.
 export class TraceWriter {

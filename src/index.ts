@@ -15,10 +15,10 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadPolicy, checkModelsAgainstPolicy, helperStartStep, helperRestartStep, startStep, ladder } from "./policy.ts";
+import { loadPolicy, checkModelsAgainstPolicy, helperStartStep, helperRestartStep, ladder } from "./policy.ts";
 import { loadModels } from "./models.ts";
 import { createRulesEngine, loadRulesEngineConfig } from "./engines/rules-engine.ts";
 import { createTaskReaderEngine, loadTaskReaderConfig } from "./engines/task-reader-engine.ts";
@@ -29,6 +29,7 @@ import { explainLatest } from "./route-explain.ts";
 import { makeReceipt, formatReceipt } from "./receipt.ts";
 import { ClueCollector } from "./signals.ts";
 import { runHelper, specText, specPaths, STUCK_MARKER, type HelperSpec } from "./helpers.ts";
+import { registerPacer } from "./pacer.ts";
 
 const ENTRY = fileURLToPath(import.meta.url);
 const ROOT = process.env.COPPERLINE_HOME ?? resolve(dirname(ENTRY), "..");
@@ -40,12 +41,18 @@ function textOf(content: unknown): string {
 }
 
 function piVersion(): string {
+  // Pi's own package.json: walk up from Pi's real command-line script.
   try {
-    const pkg = join(dirname(process.argv[1] ?? ""), "..", "package.json");
-    return JSON.parse(readFileSync(pkg, "utf8")).version ?? "unknown";
-  } catch {
-    return "unknown";
-  }
+    let dir = dirname(realpathSync(process.argv[1] ?? ""));
+    for (let i = 0; i < 6; i++) {
+      try {
+        const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+        if (String(pkg.name ?? "").endsWith("pi-coding-agent")) return String(pkg.version);
+      } catch {}
+      dir = dirname(dir);
+    }
+  } catch {}
+  return "unknown";
 }
 
 export default function (pi: ExtensionAPI) {
@@ -138,6 +145,9 @@ export default function (pi: ExtensionAPI) {
     );
   });
 
+  // Pacing first (it only waits), then the request fields.
+  registerPacer(pi, (model, ms) => trace.write({ kind: "pace", task, agent: router.agent, time: new Date().toISOString(), model, waitedMs: ms }));
+
   // The NVIDIA thinking cap: top-level request fields only, for the chosen model.
   pi.on("before_provider_request", (event: any) => {
     if (!routingOn) return undefined;
@@ -215,7 +225,10 @@ export default function (pi: ExtensionAPI) {
         const id = `h${helperCount}`;
         const emptyClues = new ClueCollector().snapshot();
         const firstSpec = specText(params, null);
-        const suggestion = engine.suggest({ ladder: ladder(policy), current: startStep(policy), clues: emptyClues, task: firstSpec });
+        // The engine is asked from the bottom of the ladder: helpers start low unless the
+        // engine reads a reason in the spec to start higher (engine 1 watches the run,
+        // so with no run yet it keeps the lowest step).
+        const suggestion = engine.suggest({ ladder: ladder(policy), current: ladder(policy)[0], clues: emptyClues, task: firstSpec });
         let step: Step & { rule: string } = helperStartStep(policy, suggestion, specPaths(params), router.overCostCeiling);
         let note: string | null = null;
         for (let attempt = 1; ; attempt++) {

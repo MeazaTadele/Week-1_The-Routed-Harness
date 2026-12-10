@@ -1,0 +1,19 @@
+# Pacing: wait before a request so the provider's free-tier limits are not crossed.
+# Why: Gemini's free tier answers a crossed limit with a 429 that mentions "billing",
+# and Pi 1.8.0 never retries such an error, so the task just fails (observed 10 Dec,
+# observations/2026-12-10-model-pool-tests.md, and our interim Scenario 3).
+# The pacer only waits. It never changes the model, the effort or the conversation.
+# It is loaded the same way in configurations A, B and Best (src/pacer.ts), so the
+# comparison stays fair. It counts requests from all Pi processes in one container
+# (lead and helpers) through files in one folder; it does NOT see other containers,
+# so Harbor runs that use Gemini run one task at a time.
+#
+# margin: use this share of each limit, to leave room for estimate errors.
+margin: 0.85
+window_seconds: 60
+limits:
+  # Source: Meaza's Google AI Studio rate-limit page, 10 Dec 2026 (15 RPM, 250K TPM, 500 RPD).
+  gemini-3.5-flash-lite: { requests_per_minute: 15, tokens_per_minute: 250000 }
+  # Source: NVIDIA build.nvidia.com free tier, about 40 requests a minute (docs/CONTEXT.md, observed 8 Dec).
+  nvidia/nemotron-3-ultra-550b-a55b: { requests_per_minute: 40 }
+  nvidia/nemotron-3.5-lightning-30b-a3b: { requests_per_minute: 40 }
