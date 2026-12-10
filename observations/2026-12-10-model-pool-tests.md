@@ -50,3 +50,8 @@ Gaps against Lightning: Flash-Lite 12x input, 25x output; Mistral Large 4 28x, 2
 
 - Gemini 3.5 Flash-Lite free tier: 15 requests a minute, 500 a day, per Google project (AI Studio, 8 Dec). Pi 1.8.0 does not retry Gemini's 429, because its message mentions "billing" (observations/2026-12-08-free-models-in-pi.md).
 - NVIDIA free API: about 40 requests a minute per model (measured 8 Dec, not published); Pi retries NVIDIA's 429 and 503.
+
+## 5. Inside Pi, on Meaza's laptop (10 Dec)
+
+`./dev/pi-sandbox.sh -p --no-session --model google/gemini-3.5-flash-lite --thinking low "Use the bash tool to run: echo hello-from-pi ..."` answered "It printed `hello-from-pi`." So Gemini 3.5 Flash-Lite runs a real bash tool call inside Pi 1.8.0 in the container (key from dev/.env). Nemotron 3 Ultra and Nemotron 3.5 Lightning already passed the same kind of test inside Pi on 8 Dec (observations/2026-12-08-free-models-in-pi.md). Mistral Large 4 has not run inside Pi yet.
+- First try failed with "No API key found for google": the key had been typed into dev/.env.example, which the script does not read; it reads only dev/.env.
