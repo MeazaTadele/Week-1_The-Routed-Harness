@@ -38,9 +38,14 @@ tiers:
   strong: big
 `);
 
-test("models.yaml loads; no model chosen yet, so no prices", () => {
+test("models.yaml loads the chosen pool: B (cheap) is at least 3x cheaper than A (strong) on input and output", () => {
   const list = loadModels("models.yaml", tiers);
-  for (const t of tiers) assert.equal(pricesFor(list, t), null);
+  for (const t of tiers) assert.notEqual(pricesFor(list, t), null);
+  const a = pricesFor(list, "strong")!;
+  const b = pricesFor(list, "cheap")!;
+  assert.ok(a.input >= 3 * b.input, "input price gap under 3x");
+  assert.ok(a.output >= 3 * b.output, "output price gap under 3x");
+  assert.notEqual(profileFor(list, "strong")?.provider, profileFor(list, "cheap")?.provider);
 });
 
 test("a tier's model gives its profile and prices in the calculator's shape", () => {

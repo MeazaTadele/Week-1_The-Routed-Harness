@@ -1,6 +1,7 @@
 # The curated list of models the router may use, each with a profile of
 # capability and cost, and which model sits in each tier of policy.yaml.
-# The list is NOT chosen yet (no API credits; free-tier models to be chosen by Meaza).
+# Chosen by Meaza on 10 Dec 2026 (Option 1, DECISIONS.md). Evidence: observations/2026-12-10-model-pool-tests.md.
+# Prices: OpenRouter list prices read 10 Dec 2026 (observations/prices-openrouter-2026-12-10.json); we pay $0 (free tiers).
 # When it is chosen, only this file changes, not the rules in policy.yaml.
 # policy.yaml's "allowed_models" rule is checked against every model placed in a tier.
 #
@@ -17,9 +18,42 @@
 #     capability: { score: 0, source: "<public coding leaderboard, with date>" }
 #     good_for: "<plain words, from the provider's own documentation>"
 
-models: {}       # none chosen yet
+models:
+  lightning:
+    provider: nvidia
+    model: nvidia/nemotron-3.5-lightning-30b-a3b
+    open_source: true
+    reasoning_levels: [low, high]   # Pi 1.8.0 does NOT send an effort level to NVIDIA (supportsReasoningEffort: false), so changing it has no effect yet. See KNOWN_GAPS.md.
+    context_window: 262144          # Pi 1.8.0's built-in model data
+    prices: { input: 0.025, cache_read: 0.005, cache_write: 0, output: 0.10 }   # cache_write: none listed, taken as 0
+    cache_lifetime_seconds: 300     # assumed: NVIDIA publishes none and we have not measured it
+    effort_change_keeps_cache: null # not tested on NVIDIA's own API (8 Dec test was through OpenRouter)
+    capability: { score: 52.8, source: "Vals AI SWE-bench Verified, updated 1 Sep 2026" }
+    good_for: "small, fast model for simple steps and helper work"
+  ultra:
+    provider: nvidia
+    model: nvidia/nemotron-3-ultra-550b-a55b
+    open_source: true
+    reasoning_levels: [low, high]   # same limit as lightning: effort is not sent to NVIDIA by Pi 1.8.0
+    context_window: 1000000         # Pi 1.8.0's built-in model data
+    prices: { input: 0.30, cache_read: 0.06, cache_write: 0, output: 1.20 }    # cache_write: none listed, taken as 0
+    cache_lifetime_seconds: 300     # assumed: not published, not measured
+    effort_change_keeps_cache: null # not tested on NVIDIA's own API
+    capability: { score: 69.0, source: "Vals AI SWE-bench Verified, updated 1 Sep 2026" }
+    good_for: "large model for harder reasoning steps"
+  flash-lite:
+    provider: google
+    model: gemini-3.5-flash-lite
+    open_source: false
+    reasoning_levels: [minimal, low, medium, high]   # Pi 1.8.0's built-in thinking levels for this model
+    context_window: 1048576         # Pi 1.8.0's built-in model data
+    prices: { input: 0.30, cache_read: 0.03, cache_write: 0, output: 2.50 }
+    cache_lifetime_seconds: 300     # assumed: Google's implicit cache lifetime is not published
+    effort_change_keeps_cache: false   # observed 8 Dec 2026 (observations/2026-12-08-free-models-in-pi.md)
+    capability: { score: 75.0, source: "Vals AI SWE-bench Verified, updated 1 Sep 2026" }
+    good_for: "strongest coding score of the three; tight free limits (15 a minute, 500 a day per Google project)"
 
 tiers:
-  cheap: null    # not chosen yet: the short name of a model in the list above
-  middle: null   # not chosen yet
-  strong: null   # not chosen yet
+  cheap: lightning    # configuration B
+  middle: ultra
+  strong: flash-lite  # configuration A
