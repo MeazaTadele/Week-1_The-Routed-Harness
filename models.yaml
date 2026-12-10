@@ -26,7 +26,7 @@ models:
     reasoning_levels: [low, high]   # Pi 1.8.0 sends no effort to NVIDIA, and NVIDIA ignores reasoning_effort; the plugin must set a thinking cap or off instead (mapping open, DECISIONS.md)
     context_window: 262144          # Pi 1.8.0's built-in model data (NVIDIA's card says up to 1M; Pi uses 262,144)
     prices: { input: 0.025, cache_read: 0.005, cache_write: 0.025, output: 0.10 }   # no write premium listed: writing the cache costs the normal input price
-    cache_lifetime_seconds: 300     # assumed: NVIDIA publishes none and we have not measured it
+    cache_lifetime_seconds: 600     # measured 10 Dec: cached after 10 min, gone after 20 min (one probe each; lower bound)
     effort_change_keeps_cache: true # thinking cap or off kept the cache, 10 Dec (observations, section 6)
     request_fields_by_effort:       # added to the request by the plugin (top-level fields only, never the conversation)
       low: { nvext: { max_thinking_tokens: 2000 } }   # NVIDIA ignores reasoning_effort; a thinking cap works and keeps the cache (observations 10 Dec, section 6)
@@ -39,7 +39,7 @@ models:
     reasoning_levels: [low, high]   # same as lightning: mapping to a thinking cap or off is open
     context_window: 1000000         # Pi 1.8.0's data and NVIDIA's card (up to 1M)
     prices: { input: 0.30, cache_read: 0.06, cache_write: 0.30, output: 1.20 }    # no write premium listed: normal input price
-    cache_lifetime_seconds: 300     # assumed: not published, not measured
+    cache_lifetime_seconds: 120     # measured 10 Dec: cached after 2 min, gone after 5 min (one probe each; lower bound)
     effort_change_keeps_cache: true # thinking cap or off kept the cache, 10 Dec (observations, section 6)
     request_fields_by_effort:
       low: { nvext: { max_thinking_tokens: 2000 } }
@@ -52,7 +52,7 @@ models:
     reasoning_levels: [minimal, low, medium, high]   # Pi 1.8.0's built-in thinking levels for this model
     context_window: 1048576         # Pi 1.8.0's data and Google's model page
     prices: { input: 0.30, cache_read: 0.03, cache_write: 0.30, output: 2.50 }    # implicit caching has no write premium: normal input price
-    cache_lifetime_seconds: 300     # assumed: Google's implicit cache lifetime is not published
+    cache_lifetime_seconds: 120     # measured 10 Dec: cached after 2 min, gone after 5 min (one probe each; Google: best effort)
     effort_change_keeps_cache: false   # observed 8 Dec 2026 (observations/2026-12-08-free-models-in-pi.md)
     capability: { score: 75.0, source: "Vals AI SWE-bench Verified, updated 1 Sep 2026" }
     good_for: "Google: optimized for high-throughput, low-cost execution for subagent tasks and document parsing"   # model page, read 10 Dec 2026. Free limits: 15 requests a minute, 500 a day per Google project, and 250,000 tokens a minute (AI Studio rate-limit page, 10 Dec 2026)

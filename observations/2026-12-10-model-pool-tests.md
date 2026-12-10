@@ -86,3 +86,16 @@ Gemini token limit seen: while priming the cache test, the 6th call of about 53,
 Confirmed from Meaza's Google AI Studio "Rate limits by model" page (screenshot, 10 Dec 2026): **Gemini 3.5 Flash Lite: 15 requests a minute, 250K tokens a minute, 500 requests a day.** Peak use shown that day: 6 / 15 requests, 261.55K / 250K tokens (this cache test went over the token limit), 42 / 500 a day. Other models on the same page have much lower limits (Gemini 3.6 and 3.8 Flash: 5 a minute, 20 a day; Gemini 4 Hydrogen: 5 a minute, 20 a day). Not known: whether cached input tokens count toward the 250K.
 
 What this means (arithmetic, not measured): a Pi conversation of about 50,000 tokens allows about 5 calls a minute; at 100 to 150 calls per task, one task needs 20 to 30 minutes at least, and 500 requests a day is about 3 to 5 tasks a day per Google project, shared by configuration A and the lead in Best.
+
+## 8. How long each provider keeps the prompt cache (10 Dec, 07:57–08:22 UTC)
+
+Method: send one distinct ~52,000-token prompt per model per delay, then send the same prompt once after the delay and read the cached tokens the provider reports. Script: a one-off Python script (not committed; requests went through the session proxy).
+
+| Model | after 2 min | after 5 min | after 10 min | after 20 min |
+|---|---|---|---|---|
+| Nemotron 3.5 Lightning | 52,800 cached | 52,800 cached | 54,912 cached | 0 |
+| Nemotron 3 Ultra | 52,608 cached | 0 | 0 | 0 |
+| Gemini 3.5 Flash-Lite | 49,116 cached | 0 | 0 | 0 |
+
+What this supports: Lightning kept the cache at least 10 minutes; Ultra and Gemini at least 2 minutes but not 5. `models.yaml` now uses 600 s and 120 s (the longest delay that was still cached, so a lower bound).
+Limits: one probe per delay per model, on one morning; shared free endpoints may evict earlier when busy. Google calls its implicit cache "best effort".
