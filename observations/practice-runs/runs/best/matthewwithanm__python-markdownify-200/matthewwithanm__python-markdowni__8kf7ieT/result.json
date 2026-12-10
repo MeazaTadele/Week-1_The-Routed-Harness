@@ -1,0 +1,146 @@
+{
+    "schema_version": 1,
+    "id": "cced8b60-b4c7-4352-9435-f179acc0542d",
+    "task_name": "swe-rebench/matthewwithanm__python-markdownify-200",
+    "trial_name": "matthewwithanm__python-markdowni__8kf7ieT",
+    "trial_uri": "file:///tmp/claude-0/s/082556245994/scratchpad/hjobs/best-20261210T085858/matthewwithanm__python-markdowni__8kf7ieT",
+    "task_id": {
+        "path": "/tmp/claude-0/s/082556245994/scratchpad/ds/swe-rebench-leaderboard/matthewwithanm__python-markdownify-200"
+    },
+    "source": "swe-rebench-leaderboard",
+    "task_checksum": "295aff5dcb5480daa15cbeb1d5f727d95e4f845723d1ce4c99b748540cba1906",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "/tmp/claude-0/s/082556245994/scratchpad/ds/swe-rebench-leaderboard/matthewwithanm__python-markdownify-200",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench-leaderboard"
+        },
+        "trial_name": "matthewwithanm__python-markdowni__8kf7ieT",
+        "trials_dir": "/tmp/claude-0/s/082556245994/scratchpad/hjobs/best-20261210T085858",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "harbor_agent.copperline_pi:CopperlinePi",
+            "import_path": null,
+            "model_name": "copperline/route",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0",
+                "setup": "best"
+            },
+            "env": {
+                "NVIDIA_API_KEY": "${NVIDIA_API_KEY}",
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "COPPERLINE_TRACE_DIR": "/logs/agent/copperline",
+                "COPPERLINE_PACER_DIR": "/tmp/copperline-pacer"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [
+                "/home/user/Week-1_The-Routed-Harness/dev/harbor-test/cloud-proxy.compose.yaml"
+            ],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "d3157aaa-659a-4d16-b087-dd3c422b5c54",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "copperline-pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "copperline/route",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 1358279,
+        "n_cache_tokens": 1189125,
+        "n_output_tokens": 17828,
+        "cost_usd": 0.01719133,
+        "model_usage": {
+            "copperline/route": {
+                "n_input_tokens": 1358279,
+                "n_cache_tokens": 1189125,
+                "n_output_tokens": 17828,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-10T08:59:05.399127Z",
+    "finished_at": "2026-12-10T09:09:32.931011Z",
+    "environment_setup": {
+        "started_at": "2026-12-10T08:59:05.414963Z",
+        "finished_at": "2026-12-10T08:59:07.231834Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-10T08:59:07.231905Z",
+        "finished_at": "2026-12-10T08:59:33.528416Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-10T08:59:33.528838Z",
+        "finished_at": "2026-12-10T09:09:16.215863Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-10T09:09:16.738821Z",
+        "finished_at": "2026-12-10T09:09:18.193868Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}
