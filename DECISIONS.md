@@ -600,3 +600,9 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
   - Added a quota-page evidence item, plus source rows for Google's daily reset, our smoke-2 run and the simplification. Milestone 2 and the oracle's summary were updated to match.
 - **Why the world was not changed:** a new world version would need re-admission of all three scenarios on deadline day. The world still describes the 9 Dec wiring (lead on Ultra, helper first tries on Gemini); that is already disclosed in `KNOWN_GAPS.md`.
 - **The prediction number stays 0.65.** The event (a Gemini call ends on the billing 429 and Pi does not retry it) already happened on 10 Dec in smoke-2. Raising the number after seeing that would be hindsight, so only the event's wording and a dated note were added to `PREDICTIONS.md`.
+
+## Challenge · 10 Dec 2026 · Interim interview: 1/5 on the Payments trace
+
+- **Parrot's feedback (shared by Meaza):** the causal story and the decoy were right, but the answer did not say what a production responder would observe differently from the simulation, i.e. a concrete simplification in how the simulated world behaves.
+- **Why it happened:** the preparation (by Claude) covered the trace, the decoy and the probability, but not "where the simulation stops matching production". The simplifications were written down in `KNOWN_GAPS.md` and `interim/SOURCES.md`, but they were not practised as interview answers.
+- **What to prepare next time:** for each scenario, two or three concrete differences between the world and production (what is simplified, what a real responder would see instead, where to find it in our files).
