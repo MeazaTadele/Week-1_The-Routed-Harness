@@ -499,3 +499,15 @@ What this means (options for Meaza; nothing chosen yet):
 - Pairs that pass 3x on both today: Mistral Large 4 + Lightning (28x / 21x); Kimi K3.1 Pro + Lightning (10x / 81x); Mistral Large 4 + GLM 5.3 Flash (6.7x / 6.2x). Ultra + GLM 5.3 Flash fails on input today (2.9x / 3.5x), although it passed with 9 Dec prices. Ultra + MiniMax fails (2.3x / 2.3x).
 - A must be the strongest model in the pool. No source found shows Kimi or Mistral Large 4 stronger than Ultra, so with either as A, Ultra would have to leave the pool.
 - Tested inside Pi on 8 Dec: Ultra, Lightning, GLM 5.3 Flash, MiniMax (one tool call each). Not yet tested inside Pi: Kimi K3.1 Pro, Mistral Large 4.
+
+## Done · 10 Dec 2026 · Interim attempt 2 prepared (not submitted)
+
+- Meaza asked to fix what the AI grader marked down (60) and to recheck. New versions saved and admitted in Sim Hours: floors-quietly-off 0.5.0, helpers-spawn-helpers 0.5.1, gemini-limit-billing 0.5.1, on world 0.2.0 (CI deploys log and pager log added). Project page: every requirement green, 1 submission left.
+- What changed, per grader point:
+  - "No cited sources inside the scenarios": each scenario now has a Sources table with exact public links (Pi 1.8.0 package files, Google Gemini docs, OpenRouter limits, Anthropic prompt caching) and permanent links to this repo's own test notes.
+  - "No concrete metric values": new metric tables with numbers and times in each scenario, and Scenario 2's Gemini limit (15 a minute) is now on a public page.
+  - "Trail is linear / milestone order weak / reference solution 3 steps": 4 ordered milestones per scenario, each reachable from more than one piece of evidence, and a longer correct play (check, fix, confirm).
+  - "Admission stale": fixed by the recheck.
+  - "No play signals": cannot be fixed by us; no player agent exists yet (tutor, 9 Dec).
+- Challenges: (1) the first upload was refused because a script had rewritten the public file's formatting; fixed by inserting the new parts into the original text. (2) Scenarios 2 and 3 first failed admission because the correct play cited evidence it never read; fixed by adding those reads (version 0.5.1).
+- Open: Meaza decides whether to resubmit. Resubmitting replaces the 60 with the new grade, which could be higher or lower. If she resubmits, the repo's interim/ files and ADMISSION.md are updated to match these versions.
