@@ -68,3 +68,17 @@ Why: Pi 1.8.0 marks its built-in NVIDIA models `supportsReasoningEffort: false`,
 - **Both working controls keep the prompt cache.** 38,511-token prompt: after the first call, every later call hit the cache (Lightning 38,016 cached, Ultra 35,072) whether thinking was on, capped at 200 or off, and after switching back.
 - A Pi extension can add these fields to each request through the `before_provider_request` event (Pi docs, extensions.md), so the plugin could set them per call.
 - Limits: few tries, one short question; whether a cap or "off" hurts real coding tasks is not tested.
+
+## 7. The makers' own model pages, and more limits (10 Dec)
+
+Sources read 10 Dec 2026:
+- Google, Gemini 3.5 Flash-Lite model page (`https://aistudio.google.com/docs/models/gemini-3.5-flash-lite`): "optimized for high-throughput, low-cost execution for subagent tasks and document parsing". Input limit 1,048,576 tokens, output 65,536. Context cache read $0.03 per 1M.
+- Google, caching page (`https://aistudio.google.com/docs/caching`): implicit cache entries have "a best-effort time to live (TTL) of up to 24 hours"; "Implicit caching is opportunistic and offers no guaranteed retention window". Minimum 4,096 input tokens for "Gemini 4 and Gemini 3 models" (3.5 Flash-Lite is not named, so this is an inference).
+- NVIDIA, Nemotron 3 Ultra model card (`https://build.nvidia.com/nvidia/nemotron-3-ultra-550b-a55b/modelcard`, read with a browser because the page needs JavaScript): "Best For: Frontier reasoning, complex agentic workflows, long-context analysis, tool use, multilingual reasoning, high-stakes RAG". Context up to 1M tokens. Reasoning "Configurable on/off via chat template (enable_thinking=True/False)"; documents a "Medium-effort reasoning" mode (`medium_effort: true`, "significantly fewer reasoning tokens") and a `reasoning_budget` ceiling.
+- NVIDIA, Nemotron 3.5 Lightning model card (`https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b/modelcard`): "Best For: Long-running autonomous agents, sub-agent workhorse deployments, and agentic workflows". Context up to 1M tokens (Pi 1.8.0's own data says 262,144; Pi uses its own number). The card documents no effort mode.
+
+NVIDIA's documented medium-effort mode, 3 tries each on the same train question (reasoning tokens):
+- Ultra: 876, 572, 701 (full thinking earlier: 2,043 to 4,324, once 729). Clearly fewer; answers right where a time was given.
+- Lightning: 2,705, 2,030, 2,182 (full thinking earlier: 1,998 to 3,006). No clear effect, as its card does not offer the mode.
+
+Gemini token limit seen: while priming the cache test, the 6th call of about 53,000 input tokens within roughly a minute got HTTP 429 "Too Many Requests", although the request limit is 15 a minute. This suggests a per-minute **token** limit of about 250,000 tokens (inferred, not read from Google's page or the AI Studio limits page).
