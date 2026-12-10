@@ -82,16 +82,19 @@ Planning docs (claude.ai): TRP2 Playbook https://claude.ai/artifact/CALrJwPy3rgj
 
 See `docs/RESEARCH.md` for the full list with file paths. Most important: Pi drops another model's thinking blocks on a switch (checked in code); Pi 1.8.0 has "virtual models" that pick the real model per request; Pi keeps caches warm by default; the docs do not say whether `pi.setModel()` mid-run affects the very next request; Harbor's stock Pi adapter cannot load our plugin and installs Pi `@latest` unless told otherwise.
 
-## 9. Where we are and what is next (updated 9 Dec, early morning)
+## 9. Where we are and what is next (updated 10 Dec, 09:20 UTC)
 
-- **Interim state (9 Dec):** the world (`interim/world/world.yaml`) passes Sim Hours' world check and is not yet saved in Sim Hours. Three scenarios are drafted in `interim/world/scenarios/`: floors-quietly-off (plugin), helpers-spawn-helpers (plugin), gemini-limit-billing (Gemini + Pi). The public halves are committed; the sealed halves and rubrics are git-ignored until Meaza decides whether to publish them. `interim/SOURCES.md` is filled, `PREDICTIONS.md` has draft numbers for Meaza to set, and `interim/ADMISSION.md` waits for the Admission check (Import & check answered "busy" all evening on 8 Dec). Open choices are in `DECISIONS.md` ("Interim scenario set as drafted").
-- **Learned from the program's support channel (9 Dec, screenshots shared by Meaza):** `PLAYS.md` is not an interim deliverable. Another trainee's submission was graded by an AI grader that marked Realism down for "no cited current-practice source and no concrete logs, metrics or timings" although his evidence held links, so sources and timings are now also in the world's docs (`kb-references`) and in each evidence row's text. Sealed-half points were lost for "no play signals" because the project names no player agent (support is raising it) and for a one-step fix with two milestones. Admission runs six checks, one of which requires the baseline agents to fail.
+**Built and tested (106 unit tests pass; real Pi 1.8.0 in Docker; Harbor 0.28.0 practice runs):**
+- The plugin (`src/index.ts`): virtual model `copperline/route`, router (`src/router.ts`), policy 0.5.0, engine 1 and engine 2, helper tool (fresh Pi process with a written spec), `/route` on/off, receipt, pacer for free-tier limits, trace records (decision, usage, helper, pace, compaction, task_end).
+- The Harbor agent (`harbor_agent/copperline_pi.py`) and run script (`dev/harbor-run.sh`) for A, B and Best.
+- Scripts: `scripts/collect.py` (run files into `runs/` and `traces/`, plus joined per-decision files with the outcome), `scripts/results.py` (RESULTS.md, ESTIMATES.md, generated numbers in MEMO and CLAIMS), `scripts/failures.py` (FAILURES.md and the Brier score).
+- Docs: README, POLICY (0.5.0), DESIGN, CLAIMS and MEMO frames.
+- Practice runs on one tuning task: `observations/practice-runs/` (no configuration solved it; the lead never used a helper).
 
-- **Focus now: the interim (due Wed 9 Dec, 20:00 UTC).** Meaza will share a walkthrough video with her teacher; understand it, explain it to her, then draft the world, at least 3 scenarios (public half, sealed half, at least one decoy each, sources in `interim/SOURCES.md`) and `PREDICTIONS.md`. One scenario can rest on behaviour observed ourselves: Pi drops earlier thinking on a model switch (`observations/2026-12-08-switch-test.md`), which the Realism rubric asks for at 5.
-- **Plugin paused** after the effort ladder (policy v0.4, 62 tests). Open plugin questions for Meaza: trace record fields (Claude proposed a list); side calls such as compaction summaries (current step recommended); retry after a provider error (same step recommended); which list price to use for cost on free tiers (the provider actually called recommended); the 17 proposed details in `DECISIONS.md`.
-- **Housekeeping, still unanswered:** remove the non-deliverable docs already pushed (`docs/BUILD_PLAN.md`, `docs/REQUIREMENTS.md`, `docs/RESEARCH.md`, `docs/research/`)? keep `DECISIONS.md` in the repo? Meaza asked on 8 Dec to push only deliverables; plans go in artifacts or chat.
-
-- **Plan agreed 8 Dec (option B):** Meaza wants to research and improve each plugin layer in depth. Designs are decided before the interim so the predictions describe the plugin that will really run; code is written from Thursday. Done so far: clue collector, engine 1 and engine 2 (decisions in `DECISIONS.md`, not built; engine 2 is now an AI classifier choosing the starting step, replacing the semantic router). Policy researched on 8 Dec and options laid out (`DECISIONS.md`, "Policy redesign"), paused by Meaza, then **decided on 8 Dec evening: option (b)**: the lead on the strong tier (Ultra) at medium effort, hands down once only at a cold moment; helpers with a written spec start cheap and climb one tier per fresh restart, up to 2 restarts. See `DECISIONS.md`. POLICY.md and the code still describe v0.4 and must be rewritten to match.
+**Next:**
+1. Friday: paste the held-out list into HELDOUT.md unchanged; run A, B and Best on every id (`dev/harbor-run.sh`, one task at a time; Gemini allows 500 calls a day per project, so A and Best are the bottleneck).
+2. `scripts/collect.py`, then `scripts/results.py` and `scripts/failures.py`; write the memo's recommendation and the claims from the generated numbers.
+3. Update the interim world and scenarios once to match the final plugin (Meaza's plan, 10 Dec), only if she still wants to before her resubmit.
 
 ## 10. Open decisions for Meaza
 
