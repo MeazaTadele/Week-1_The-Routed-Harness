@@ -8,7 +8,7 @@ These are the versions for the **second attempt** (Meaza resubmits them herself)
 |---|---|---|---|---|
 | `meazialemayehu16-floors-quietly-off` ("Payments code edited by the cheap model") | 0.5.0, `sha256:2da7c6c7872330c2b47e9ceaa4a69c96864a9f530a22e7639574baf5421ab8ce` | **Admitted** (passed, no failed checks) | 2026-12-10 06:04 to 06:07 | job `17fd636c-6df5-485b-b8a2-2e7068980de8`, report `01a25e90-2a66-75fc-8b8a-8e25d84e03ec` |
 | `meazialemayehu16-helpers-spawn-helpers` ("Helper sub-tasks keep failing") | 0.5.1, `sha256:ad4e845de26a5b48fca19fd274b0fe58a811128373e57d744c252fd77005143d` | **Admitted** (passed, no failed checks) | 2026-12-10 06:09 to 06:12 | job `a05c1ecd-2f5b-47ed-adb3-e55ab7ddbefb`, report `01a25e94-906d-72fe-b28f-dc0fb964feb1` |
-| `meazialemayehu16-gemini-limit-billing` ("Is our Gemini bill unpaid?") | 0.5.1, `sha256:639b32e2e71e49738180a9ca58ae4ead6fb3bcb12951fa19209e3a63c4dd189b` | **Admitted** (passed, no failed checks) | 2026-12-10 06:10 to 06:13 | job `ffba2f26-fbfc-44c4-abbe-53c32c32f401`, report `01a25e95-7f3f-775d-ac42-ec327de69798` |
+| `meazialemayehu16-gemini-limit-billing` ("Is our Gemini bill unpaid?") | 0.6.0, `sha256:0659e301a0c305fe1983269bf6af6a43d62a2c9bf09088df574402ee976f5e4d` | **Admitted** (passed, no failed checks) | 2026-12-10 15:55 to 15:57 | job `29812ff0-9ed8-429e-9c59-e628580a89c3`, report `01a260ac-7bf8-77a8-b469-8070e0d1cfdf` |
 
 World checked against: `software/meazialemayehu16-copperline-routed-harness` 0.2.0 (`sha256:c83ba3e15ae36ea6744703b18d1f4541376353b6749a1d81378e2a91582bb620`), 12 components, observed through `ci-deploys`, `pager-alerts` and `route-traces`. Sim Hours adds the author's handle to ids on save, so the ids carry the `meazialemayehu16-` prefix.
 
