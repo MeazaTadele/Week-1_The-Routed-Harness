@@ -83,6 +83,7 @@ export type TaskEndRecord = {
 export type HelperRecord = {
   kind: "helper";
   task: string;
+  agent?: string; // the process that started the helper ("lead"; anything else would be a helper starting a helper)
   time: string;
   helper: string; // helper id, e.g. "h1"
   attempt: number; // 1 for the first try, 2 after the first restart, ...

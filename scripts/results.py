@@ -1,0 +1,171 @@
+"""Compute the results table from the committed run files. No number is typed by hand.
+
+Reads, for each configuration (A, B, best) and each task id:
+  runs/<config>/<task>/<trial>/result.json  -> passed (verifier reward 1), wall time of the agent
+  traces/<config>/<task>/<trial>.jsonl       -> every model call: tokens the provider reported,
+                                               latency; decisions (switches), helpers, pacing waits
+Prices: models.yaml (list prices; we pay $0 on free tiers, so cost is "at list prices").
+If a task has more than one trial in a configuration, the most recent trial is used and the
+others are counted in "extra trials ignored".
+
+Usage:
+  python3 scripts/results.py               -> task ids from HELDOUT.md, writes RESULTS.md
+  python3 scripts/results.py --ids a,b --out path.md   -> other ids (practice runs), never RESULTS.md
+"""
+import argparse, json, re, statistics
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ID = re.compile(r"\b[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+-\d+\b")
+CONFIGS = [("A", "A: strongest model pinned"), ("B", "B: cheapest model pinned"), ("best", "Best: the router")]
+
+def load_yaml(path):
+    import subprocess
+    js = subprocess.run(["node", "-e", "const {parse}=require(process.argv[1]+'/node_modules/yaml');"
+                         "console.log(JSON.stringify(parse(require('fs').readFileSync(process.argv[2],'utf8'))))",
+                         str(ROOT), str(path)], capture_output=True, text=True, check=True).stdout
+    return json.loads(js)
+
+def prices_by_model():
+    m = load_yaml(ROOT / "models.yaml")["models"]
+    return {v["model"]: v["prices"] for v in m.values()}
+
+def secs(span):
+    a, b = (datetime.fromisoformat(span[k].replace("Z", "+00:00")) for k in ("started_at", "finished_at"))
+    return (b - a).total_seconds()
+
+def latest_trial(config, task):
+    d = ROOT / "runs" / config / task
+    trials = []
+    for res in d.glob("*/result.json"):
+        r = json.loads(res.read_text())
+        trials.append((r.get("started_at", ""), res.parent.name, r))
+    trials.sort()
+    return (trials[-1] if trials else None), max(0, len(trials) - 1)
+
+def trace_records(config, task, trial):
+    p = ROOT / "traces" / config / task / f"{trial}.jsonl"
+    if not p.exists():
+        return None
+    return [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+
+def summarise(config, ids, prices):
+    s = {"tasks": 0, "missing": [], "passed": 0, "errors_infra": 0, "cost": 0.0, "uncached": 0, "cached": 0, "cache_write": 0,
+         "output": 0, "calls": 0, "failed_calls": 0, "latencies": [], "walls": [], "switches": 0, "helpers": 0,
+         "pace_ms": 0, "no_trace": [], "extra": 0, "unpriced": set(), "plugin_loaded": 0}
+    for task in ids:
+        found, extra = latest_trial(config, task)
+        s["extra"] += extra
+        if not found:
+            s["missing"].append(task)
+            continue
+        _, trial, r = found
+        s["tasks"] += 1
+        reward = ((r.get("verifier_result") or {}).get("rewards") or {}).get("reward")
+        if reward == 1 or reward == 1.0:
+            s["passed"] += 1
+        if r.get("exception_info"):
+            s["errors_infra"] += 1
+        if r.get("agent_execution"):
+            s["walls"].append(secs(r["agent_execution"]))
+        recs = trace_records(config, task, trial)
+        if recs is None:
+            s["no_trace"].append(task)
+            continue
+        for x in recs:
+            k = x.get("kind")
+            if k == "plugin_loaded":
+                s["plugin_loaded"] += 1
+            elif k == "usage":
+                s["calls"] += 1
+                if x.get("error"):
+                    s["failed_calls"] += 1
+                u = x["usage"]
+                s["uncached"] += u["inputTokens"]; s["cached"] += u["cacheReadTokens"]
+                s["cache_write"] += u["cacheWriteTokens"]; s["output"] += u["outputTokens"]
+                if x.get("latencyMs") is not None and not x.get("error"):
+                    s["latencies"].append(x["latencyMs"] / 1000)
+                p = prices.get(x["model"])
+                if p is None:
+                    s["unpriced"].add(x["model"])
+                else:
+                    s["cost"] += (u["inputTokens"] * p["input"] + u["cacheReadTokens"] * p["cache_read"]
+                                  + u["cacheWriteTokens"] * p["cache_write"] + u["outputTokens"] * p["output"]) / 1e6
+            elif k == "decision" and x.get("previous") and (
+                    x["previous"]["tier"] != x["chosen"]["tier"] or x["previous"]["effort"] != x["chosen"]["effort"]):
+                s["switches"] += 1
+            elif k == "helper" and x.get("event") == "start":
+                s["helpers"] += 1
+            elif k == "pace":
+                s["pace_ms"] += x["waitedMs"]
+    return s
+
+def fmt(v, nd=2):
+    return "n/a" if v is None else (f"{v:,.{nd}f}" if isinstance(v, float) else f"{v:,}")
+
+def table(ids, prices):
+    rows = []
+    head = ["Configuration", "Tasks run", "Passed", "Pass rate", "Cost at list prices ($)", "Cost per passed task ($)",
+            "Uncached input tokens", "Cached input tokens", "Output tokens", "Cache hit rate", "Model calls (failed)",
+            "Median latency per call (s)", "Median agent wall time per task (s)", "Step changes", "Helpers started", "Pacer waits (s)"]
+    notes = []
+    for key, name in CONFIGS:
+        s = summarise(key, ids, prices)
+        inp = s["uncached"] + s["cached"]
+        rows.append([
+            name, fmt(s["tasks"]), fmt(s["passed"]),
+            fmt(s["passed"] / s["tasks"] if s["tasks"] else None, 3),
+            fmt(s["cost"], 4), fmt(s["cost"] / s["passed"] if s["passed"] else None, 4),
+            fmt(s["uncached"]), fmt(s["cached"]), fmt(s["output"]),
+            fmt(s["cached"] / inp if inp else None, 3),
+            f"{s['calls']:,} ({s['failed_calls']:,})",
+            fmt(statistics.median(s["latencies"]) if s["latencies"] else None, 1),
+            fmt(statistics.median(s["walls"]) if s["walls"] else None, 0),
+            fmt(s["switches"]) if key == "best" else "n/a", fmt(s["helpers"]) if key == "best" else "n/a",
+            fmt(s["pace_ms"] / 1000, 0),
+        ])
+        if s["missing"]: notes.append(f"{name}: no run for {len(s['missing'])} task(s): {', '.join(s['missing'])}")
+        if s["no_trace"]: notes.append(f"{name}: no trace for {', '.join(s['no_trace'])} (tokens and latency missing for those)")
+        if s["errors_infra"]: notes.append(f"{name}: {s['errors_infra']} trial(s) ended with a Harbor exception (counted as not passed)")
+        if s["extra"]: notes.append(f"{name}: {s['extra']} extra trial(s) ignored (the most recent trial per task is used)")
+        if s["unpriced"]: notes.append(f"{name}: calls to models without a price in models.yaml: {', '.join(sorted(s['unpriced']))}")
+    out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    out += ["| " + " | ".join(r) + " |" for r in rows]
+    return "\n".join(out), notes
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ids")
+    ap.add_argument("--out")
+    a = ap.parse_args()
+    if a.ids:
+        if not a.out or Path(a.out).resolve() == (ROOT / "RESULTS.md").resolve():
+            raise SystemExit("--ids needs --out, and never RESULTS.md (RESULTS.md reports only HELDOUT.md ids)")
+        ids, out, src = a.ids.split(","), Path(a.out), "the ids given on the command line (NOT held out)"
+    else:
+        ids = sorted(set(ID.findall((ROOT / "HELDOUT.md").read_text())))
+        if not ids:
+            raise SystemExit("HELDOUT.md holds no task ids yet")
+        out, src = ROOT / "RESULTS.md", "HELDOUT.md"
+    t, notes = table(ids, prices_by_model())
+    text = [
+        "# Results" if out.name == "RESULTS.md" else "# Practice results (not held out)",
+        "",
+        f"Computed by `scripts/results.py` from `runs/` and `traces/` on {datetime.utcnow().strftime('%Y-%m-%d %H:%M')} UTC. "
+        f"Task ids: {src} ({len(ids)} ids). Every number below comes from those files; none was typed by hand.",
+        "",
+        "Cost is at list prices from `models.yaml` (we pay $0 on free tiers). Pass = the task's own tests pass in Harbor's verifier. "
+        "Tokens and latency come from the usage the provider reported, recorded per call in the trace (the router in Best; the pacer's recorder in A and B). "
+        "Best's figures include its helpers.",
+        "",
+        t,
+        "",
+    ]
+    if notes:
+        text += ["Notes:", ""] + [f"- {n}" for n in notes] + [""]
+    out.write_text("\n".join(text))
+    print(f"wrote {out}")
+
+if __name__ == "__main__":
+    main()

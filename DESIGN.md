@@ -1,51 +1,66 @@
 # Design
 
-Maximum two pages.
+Two pages. Code paths in brackets.
 
-## Engines and their shared interface
+## The parts, and who decides
 
-Code: `src/engine.ts` (the shared interface), `src/signals.ts` (clues), `src/engines/rules-engine.ts` (engine 1).
+Pi asks the plugin before **every** model call which real model and effort to use: the plugin registers a Pi *virtual model*, `copperline/route`, whose `route()` runs before each request [`src/index.ts`]. The router [`src/router.ts`] then:
 
-- **Clues in:** a clue collector listens to Pi's events (a tool starts, a tool finishes, a model call finishes, a compaction) and keeps counts: the same error seen N times, failed fix attempts, the most edits to one file, whether the last test run passed, calm calls in a row, files touched, plus record-only counts (failed commands, calls without an edit, activity, tokens and cost). Every engine receives the same snapshot of these clues, the ladder and the current step. Engine 1 never sees the task text.
-- **Clues decided but not built yet (8 Dec, see `DECISIONS.md`):** exact repeats; test progress (failing-test count compared with the previous run); edits since the last test run; tool calls that failed to apply; route history (switches, requests since the last switch); provider errors kept apart from task trouble; current activity (exploring, editing, testing, planning); context window fullness; turn number. "Edits to one file" stays, marked as the weakest clue.
-- **Suggestion out:** a tier, an effort (or none, meaning no opinion), a confidence from 0 to 1, and reasons in plain words (for the trace and `/route`).
-- **The policy decides:** `decide()` in `src/policy.ts` moves at most one ladder step, accepts a step up, accepts a step down (effort or model) only if the cost estimate says it pays back within 3 calls, then applies floors last. An engine cannot change a rule; it can only change its suggestion.
-- **Steps, not just tiers:** a step is a tier and an effort (`cheap:low`). The policy's ladder (`cheap:low → cheap:high → middle:low → … → strong:high`) puts effort before model. Engines receive the ladder and the current step.
-- **Engine 1 (rules, no LLM):** the next step up when any clue reaches its limit (`engines/rules-engine.yaml`); the next step down after a passing test and 3 calm calls; otherwise stay. After any change of step the step-up counts start from zero, so the new setting gets its own chance.
-- **Engine 1, redesign decided 8 Dec, not built (see `DECISIONS.md`):** clues add points (threshold 2) instead of "any one clue"; the total is halved, not reset, after a step change; stepping down needs 5 requests on the step, no trouble points since the change, and is no longer allowed once a task has gone back up after a step down. Confidence stays 1 (a known gap).
-- **Engine 2 (decided 8 Dec, not built, see `DECISIONS.md`):** an AI classifier: a cheap model reads the task text once and suggests a starting step with a probability. It can only choose a start at or above the policy's starting step, so text can never push a task cheaper; floors still apply after it. Two settings behind the same interface: engine 2 alone, or engine 2 for the start and engine 1 during the run. (Replaces the earlier semantic-router plan.)
+1. reads the **clues** collected from Pi's events (tool starts and ends, model calls, compactions) [`src/signals.ts`];
+2. asks the **engine** for a suggestion: a tier, an effort, a confidence and plain reasons [`src/engine.ts`];
+3. works out the **stay and switch cost estimates** for the next call [`src/switch-cost.ts`];
+4. lets the **policy** decide [`src/policy.ts`, `policy.yaml`]: one step at most, step up accepted, step down only if it pays back within 3 calls, the lead hands down a model at most once, the cost ceiling, and the **floors last** (`payments/`, `auth/` → strong);
+5. writes one **decision record** (engine input and output, previous and chosen step, rule, both estimates, cache warm or cold) before the call, and one **usage record** (uncached, cached, cache-write and output tokens as the provider reported them, latency, error) after it [`src/trace.ts`].
+
+The engine only suggests. `decide()` never receives the task text, so nothing written in a task can lower a floor.
+
+## The two engines (same interface, swapped by `COPPERLINE_ENGINE`, no policy change)
+
+- **Engine 1, "watch the run"** [`src/engines/rules-engine.ts`]: one step up when the same error is seen twice, tests still fail after 2 fix attempts, or one file is edited 3 times; one step down after a passing test and 3 calm calls. It never reads the task. Default for configuration Best.
+- **Engine 2, "read the task first"** [`src/engines/task-reader-engine.ts`]: scores the written task (3+ files named, over 300 words, a hard word, no error given) and suggests a starting tier. It never watches the run.
+
+The comparison they allow: decide up front from the wording, or decide from what happens.
 
 ## Levels of routing and what context each receives
 
 | Level | When it decides | What context the work receives | What it costs |
 |---|---|---|---|
-| 1: between LLM calls | TODO | TODO | TODO |
-| 2: sub-tasks with a written spec | TODO | TODO | TODO |
+| 1: between LLM calls (the lead) | Before every call of the lead conversation. Starts `strong:medium` (= configuration A); effort moves first; a model step down at most once, and only when it pays back within 3 calls | Pi's own conversation, unchanged. The plugin never edits it; on NVIDIA it adds one top-level request field (the thinking cap) that does not touch the messages | A model change makes the next call fully cold (the new model has no cache) and Pi drops earlier thinking from what it sends |
+| 2: sub-tasks with a written spec (helpers) | When the lead calls the `helper` tool. The engine suggests the start tier from the spec (from the bottom of the ladder; no opinion = cheap); floors apply to paths in the spec; a helper may raise effort inside its tier; if it needs more, it is stopped and restarted fresh one tier up (at most twice) | **Only** the spec the lead writes: goal, files, what is known, done-when (+ a note from a stuck attempt). This is the only place the plugin assembles context [`src/helpers.ts`] | A fresh process: no cache to lose, but the spec must be written well; the helper re-reads files the lead may already have read |
 
-## Switch-cost model
+Helpers run as separate Pi processes started with `COPPERLINE_ROLE=helper`, which does not register the helper tool, so helpers cannot start helpers.
 
-Code: `src/switch-cost.ts`; tests: `test/switch-cost.test.ts`. Prices are dollars per million tokens, per model: input, cache read, cache write (the premium; equal to input where a provider has none), output, and the cache lifetime in seconds.
+## Switch-cost model [`src/switch-cost.ts`]
 
-- **Warm or cold:** the current model's cache is warm if the time since it was last used is below the provider's cache lifetime **and** no compaction happened since the last call (a compaction changes the start of the prompt, so it counts as a cache reset).
-- **Cost of one call:** warm = prefix × cache read + new tokens × cache write + output × output price. Cold = (prefix + new tokens) × cache write + output × output price.
-- **Stay** = one call on the current model, warm or cold as above. **Switch** = one call on the target model, always cold (it has never seen this conversation).
-- **Break-even:** after a switch both models would be warm, so each later call saves (warm cost on current − warm cost on target). Break-even calls = extra cost of switching ÷ saving per later call, rounded up; 0 if switching is already cheaper; none if it never pays back.
-- **Example from the brief (a test):** 60,000-token warm prefix, cache read 0.05× and write 1.25× the input price, target at one fifth of the price: stay = 3,000 token-equivalents, switch = 15,000, five times dearer.
+Prices per model (input, cache read, cache write, output, cache lifetime) come from `models.yaml`; cache lifetimes were measured on 10 Dec (Lightning ≥ 600 s, Ultra and Gemini ≥ 120 s).
 
-Simplifications (also in `KNOWN_GAPS.md`): later calls are assumed to look like this one (real prefixes grow); the target model is assumed fully cold even if it was used earlier in the task; the output length is a guess, the same for both models; and "time since last used" must include Pi's own cache-warming refreshes (not built yet).
+- **Warm or cold:** warm if the model was last used less than its cache lifetime ago **and** no compaction happened since.
+- **One call:** warm = prefix × cache read + new tokens × cache write + output × output price; cold = (prefix + new) × cache write + output × output price.
+- **Stay** = one call on the current model (warm or cold); **switch** = one cold call on the target.
+- **Break-even** = extra cost of switching ÷ saving per later call (both warm), rounded up.
+- **Effort change on the same model:** on NVIDIA the cache survives (tested 10 Dec); on Gemini it is counted as lost.
+
+Simplifications (in `KNOWN_GAPS.md`): later calls are assumed to look like this one; the target is assumed fully cold; output length is the run's average so far; token counts of new text are estimated at 4 characters per token.
 
 ## What each switch loses
 
-Shown by the switch test (`observations/2026-12-08-switch-test.md`, fake `openai-completions` server, Pi 1.8.0):
-
-- **Effort change on the same model:** Pi sends the earlier conversation unchanged, thinking included; only the request's effort field changes. Whether the provider keeps its cache is up to the provider (Anthropic documents a loss of cached messages; OpenAI advises against changing the request's effort mid-conversation), so it is counted as a loss until tested per provider.
-- **Model switch:** the new model has no cache of the conversation (the first call is fully cold), and Pi **drops the earlier thinking** from the conversation it sends, so the new model does not see how the earlier answers were reasoned. Pi's own code also strips thinking signatures and may rename tool-call ids on a switch (`transform-messages.js`).
-- Not yet checked: other APIs (Anthropic-style, Google-style), and thinking with signatures.
+From our switch test (`observations/2026-12-08-switch-test.md`) and Pi 1.8.0's code: a **model switch** starts the new model cold and Pi drops the earlier thinking from what it sends (signatures stripped, tool-call ids may be renamed). An **effort change** keeps the conversation as sent; on NVIDIA it is an extra request field (thinking cap) and the cache was kept in our test.
 
 ## How compaction is handled
 
-TODO: treated as a cache reset.
+A compaction rewrites the start of the conversation, so it is treated as a **cache reset**: the router records it (`compaction` record) and the next decision sees the cache as cold, which is exactly when a step down can pay at once. Pi's own compaction summary call is not a routing decision: it goes to the model of the latest decision. The plugin does not change Pi's compaction.
 
 ## Does a model change take effect at the next LLM call?
 
-**Yes: it takes effect at that very call, not one call late.** The router is a Pi virtual model, whose `route()` runs before every request and returns the model and effort for that request. Test (`dev/switch-test/run.sh`, inside the Pi container, with a fake model server that records every request): the router chose `fake-small:low`, then `fake-small:high`, then `fake-big:low`; the server received exactly those, in that order (`reasoning_effort=low`, `high`, then model `fake-big`). Output in `observations/2026-12-08-switch-test.md`. Limit: shown with a fake server and the `openai-completions` API; to be repeated with the real providers.
+**Yes, at that very call.** `route()` runs before every request and returns the model for it. Shown with a fake server that recorded each request (`observations/2026-12-08-switch-test.md`: `fake-small:low`, `fake-small:high`, `fake-big:low` arrived in that order), and in real Pi with real providers: in the smoke test a helper's decision record says Lightning and its usage record from the provider says Lightning for the same call (`observations/2026-12-10-plugin-smoke/smoke-3-trace.jsonl`).
+
+## Free-tier pacing [`src/pacer.ts`, `pacing.yaml`]
+
+Gemini's free tier answers a crossed per-minute limit with a 429 that mentions "billing", and Pi 1.8.0 never retries that, so the task just fails (seen 10 Dec). The pacer waits before a request so requests and estimated tokens stay under 85% of each model's per-minute limit, counted across the lead and helpers in one container. It is loaded in A, B and Best alike and never changes model, effort or messages.
+
+## Where this design stops holding
+
+- Floors see files only through Pi's read and edit tools: a `payments/` file reached through the shell is not seen.
+- Engine 2 judges by wording; a task can be worded to look easy (floors still apply).
+- The pacer does not see other containers, and does not pace Gemini's 500 requests a day.
+- Engine confidence is not used by the policy.

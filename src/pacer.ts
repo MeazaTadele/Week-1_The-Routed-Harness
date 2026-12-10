@@ -4,7 +4,7 @@
 // (`pi --extension src/pacer.ts`), so all three configurations are paced the same way.
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { readFileSync, writeFileSync, mkdirSync, rmdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, rmdirSync, existsSync, appendFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
@@ -116,7 +116,35 @@ export function registerPacer(pi: ExtensionAPI, onWait?: (model: string, ms: num
   });
 }
 
-// Loaded on its own (configurations A and B): only the pacer.
+// Loaded on its own (configurations A and B): the pacer, plus a recorder that writes
+// the same usage records as the router (tokens the provider reported, latency), so
+// all three configurations are measured the same way. It makes no decisions.
 export default function (pi: ExtensionAPI) {
-  registerPacer(pi);
+  const dir = process.env.COPPERLINE_TRACE_DIR;
+  const task = process.env.COPPERLINE_TASK_ID ?? `task-${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`;
+  const write = (r: Record<string, unknown>) => {
+    if (!dir) return;
+    mkdirSync(dir, { recursive: true });
+    appendFileSync(join(dir, "trace.jsonl"), JSON.stringify(r) + "\n");
+  };
+  write({ kind: "plugin_loaded", task, agent: "lead", time: new Date().toISOString(), piVersion: "see Harbor agent_info", policyVersion: "none (pacer only)", engine: "none", routing: "off" });
+  registerPacer(pi, (model, ms) => write({ kind: "pace", task, agent: "lead", time: new Date().toISOString(), model, waitedMs: ms }));
+  let sentAt = 0;
+  let call = 0;
+  pi.on("before_provider_request", async () => {
+    sentAt = Date.now();
+    return undefined;
+  });
+  pi.on("message_end", async (event: any) => {
+    const m = event.message;
+    if (m?.role !== "assistant") return;
+    call += 1;
+    const u = m.usage ?? {};
+    write({
+      kind: "usage", task, agent: "lead", call, time: new Date().toISOString(), provider: m.provider, model: m.model,
+      usage: { inputTokens: u.input ?? 0, cacheReadTokens: u.cacheRead ?? 0, cacheWriteTokens: u.cacheWrite ?? 0, outputTokens: u.output ?? 0 },
+      latencyMs: sentAt ? Date.now() - sentAt : null,
+      error: m.stopReason === "error" ? String(m.errorMessage ?? "error") : null,
+    });
+  });
 }

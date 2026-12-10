@@ -233,7 +233,7 @@ export default function (pi: ExtensionAPI) {
         let note: string | null = null;
         for (let attempt = 1; ; attempt++) {
           const spec = specText(params, note);
-          trace.write({ kind: "helper", task, time: new Date().toISOString(), helper: id, attempt, event: "start", step: { tier: step.tier, effort: step.effort }, rule: step.rule, spec, specTokensEstimate: roughTokens(spec) });
+          trace.write({ kind: "helper", task, agent: router.agent, time: new Date().toISOString(), helper: id, attempt, event: "start", step: { tier: step.tier, effort: step.effort }, rule: step.rule, spec, specTokensEstimate: roughTokens(spec) });
           const r = await runHelper({
             piCli: process.argv[1],
             extension: ENTRY,
@@ -252,11 +252,11 @@ export default function (pi: ExtensionAPI) {
             },
           });
           if (!r.stuck) {
-            trace.write({ kind: "helper", task, time: new Date().toISOString(), helper: id, attempt, event: r.failed ? "failed" : "done", step: { tier: step.tier, effort: step.effort }, rule: step.rule, note: r.error ?? undefined });
+            trace.write({ kind: "helper", task, agent: router.agent, time: new Date().toISOString(), helper: id, attempt, event: r.failed ? "failed" : "done", step: { tier: step.tier, effort: step.effort }, rule: step.rule, note: r.error ?? undefined });
             const text = r.failed ? `The helper failed (${r.error ?? `exit code ${r.exitCode}`}). Its last words: ${r.output || "(none)"}` : r.output || "(the helper gave no answer)";
             return { content: [{ type: "text", text }], details: { helper: id, attempt, step } };
           }
-          trace.write({ kind: "helper", task, time: new Date().toISOString(), helper: id, attempt, event: "stuck", step: { tier: step.tier, effort: step.effort }, rule: step.rule, note: r.error ?? undefined });
+          trace.write({ kind: "helper", task, agent: router.agent, time: new Date().toISOString(), helper: id, attempt, event: "stuck", step: { tier: step.tier, effort: step.effort }, rule: step.rule, note: r.error ?? undefined });
           const next = helperRestartStep(policy, step.tier, attempt - 1, router.overCostCeiling);
           if (!next) {
             return { content: [{ type: "text", text: `The helper got stuck ${attempt} time(s) and was not restarted again. Do this part yourself. Its last words: ${r.output || "(none)"}` }], details: { helper: id, attempt, step } };
