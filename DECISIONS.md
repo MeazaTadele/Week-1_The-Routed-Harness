@@ -534,3 +534,11 @@ Evidence: observations/2026-12-10-model-pool-tests.md, section 6.
 - Sending `reasoning_effort` would not help: NVIDIA ignores it (3 tries each, no consistent difference).
 - What works on NVIDIA: thinking on/off (`chat_template_kwargs.enable_thinking`) and a thinking cap (`nvext.max_thinking_tokens`). Both keep the prompt cache. The plugin can add them per call through Pi's `before_provider_request` event.
 - Open (needs Meaza): how the policy's low/high effort steps map onto NVIDIA. Options: (1) low = thinking capped (for example 2,000 tokens), high = no cap; (2) low = thinking off, high = on (off gave wrong answers in the test); (3) effort steps on Gemini only, NVIDIA always at its default.
+
+## Decided · 10 Dec 2026 · NVIDIA effort mapping: low = thinking capped, high = no cap
+
+- Meaza: "lets take your recommendation but mention this on my standup later to comfirm if it would be ok".
+- On the NVIDIA tiers (cheap = Lightning, middle = Ultra), effort "low" = thinking capped through `nvext.max_thinking_tokens` (cap size not set yet; 2,000 tokens suggested), effort "high" = no cap. The plugin adds the field per call through Pi's `before_provider_request` event. Gemini (strong) keeps Pi's own thinking levels.
+- Why: NVIDIA ignores `reasoning_effort`; thinking off gave wrong answers in the test; a cap keeps the cache (observations/2026-12-10-model-pool-tests.md, section 6).
+- To confirm: Meaza asks at stand-up whether this is acceptable.
+- Not built yet.
