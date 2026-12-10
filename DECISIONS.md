@@ -511,3 +511,11 @@ What this means (options for Meaza; nothing chosen yet):
   - "No play signals": cannot be fixed by us; no player agent exists yet (tutor, 9 Dec).
 - Challenges: (1) the first upload was refused because a script had rewritten the public file's formatting; fixed by inserting the new parts into the original text. (2) Scenarios 2 and 3 first failed admission because the correct play cited evidence it never read; fixed by adding those reads (version 0.5.1).
 - Open: Meaza decides whether to resubmit. Resubmitting replaces the 60 with the new grade, which could be higher or lower. If she resubmits, the repo's interim/ files and ADMISSION.md are updated to match these versions.
+
+## Open (needs Meaza) · 10 Dec 2026 · Final model pool: two options from today's tests
+
+Evidence: observations/2026-12-10-model-pool-tests.md.
+- **Option 1 (proposed by Claude):** A = Gemini 3.5 Flash-Lite (Google), middle = Nemotron 3 Ultra (NVIDIA), B = Nemotron 3.5 Lightning (NVIDIA). A is the strongest of the three on one same-setup leaderboard (75.0 vs 69.0 vs 52.8). Gap A/B 12x input, 25x output. Same shape as the tutors' working setup (Nemotron lower tier, Gemini higher tier). Risk: Gemini's free limits (15 a minute, 500 a day per Google project) and Pi not retrying Gemini's 429.
+- **Option 2:** A = Mistral Large 4 (Mistral), middle = Nemotron 3.5 Super (NVIDIA), B = Lightning. Gap 28x, 21x; NVIDIA's limits are looser and Pi retries them. Risk: no public coding score for Mistral Large 4 or Super, so "A is the strongest" cannot be shown; Ultra has to leave the pool.
+- Ruled out by the tests: GLM 5.3 Flash (timed out twice at 300 s), Kimi K3.1 Pro (overloaded, 16 to 44 s per call, no clear score), MiniMax M3.1 Flash (about 75 s per call).
+- Challenge: Docker does not start on the cloud machine, so these were direct API tests, not Pi. Meaza's laptop command failed because it was run from the home folder, not the repository folder.

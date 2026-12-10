@@ -1,0 +1,52 @@
+# Model pool tests for A and B, 10 Dec 2026
+
+Why: the tutors said (10 Dec) that A (strongest model in the pool) and B (cheapest) must come from different model makers, with at least a 3x gap in list price on both input and output. Our first pair (Nemotron 3 Ultra and Nemotron 3.5 Lightning) are both made by NVIDIA, so it fails.
+
+## 1. Which candidate is strongest at coding (public leaderboard)
+
+Source: Vals AI, SWE-bench Verified, https://www.vals.ai/benchmarks/swebench, page "Updated 9/1/2026", archived (no new models added). Every row below uses the same test setup (mini-SWE-agent, one bash tool), so these rows can be compared with each other.
+
+| Model (maker) | Score | Note |
+|---|---|---|
+| GLM 5.3 Flash (Z.ai) | 92.00% | |
+| Gemini 3.5 Flash Lite (Google) | 75.00% | |
+| MiniMax-M3 (MiniMax) | 75.00% | M3, not the M3.1 Flash we can reach |
+| Nemotron 3 Ultra (NVIDIA) | 69.00% | |
+| Nemotron 3.5 Lightning (NVIDIA) | 52.80% | |
+| Kimi K3.1 Pro (Moonshot) | not listed | Kimi K3 (a different model) has 93.40%; one other site lists K3.1 Pro at 65.6% |
+| Mistral Large 4 (Mistral) | not listed | Mistral Large 3 has 41.40% |
+| Nemotron 3.5 Super (NVIDIA) | not listed | |
+
+Limits: one leaderboard, one test setup, scores from before 1 Sep 2026; our runs use Pi, not mini-SWE-agent.
+
+## 2. Pi-like test, direct API (not Pi)
+
+Docker does not start on the cloud machine, so Pi could not run here. Instead, `dev/model-test/pi_like.py` sends the kind of request Pi sends: a first request of about 34,000 to 43,000 tokens with a bash tool (the size the tutors' guide names), the model must call the tool, the tool's output is sent back, the model must answer; then the first request is sent again to see cached tokens. Keys were added by the session proxy, as before.
+
+| Model | 1st call | tool call | 2nd call, right answer | repeat: cached tokens |
+|---|---|---|---|---|
+| gemini-3.5-flash-lite (Google API) | 1.6 s | yes | 0.6 s, yes | 40,921 of 43,214 |
+| nemotron-3.5-lightning (NVIDIA API) | 2.4 s | yes | 0.8 s, yes | 42,240 |
+| nemotron-3-ultra (NVIDIA API) | 3.2 s | yes | 1.7 s, yes | 39,456 |
+| mistral-large-4 (NVIDIA API) | 4.3 s | yes | 6.1 s, yes | 34,304 |
+| kimi-k3.1-pro (NVIDIA API) | 24.4 s | yes | 1st try: HTTP 503 "Overloaded"; retry: 16 to 44 s per call, yes | 34,304 |
+| minimax-m3.1-flash (NVIDIA API) | 81.6 s | yes | 72.7 s, yes | 30,464 |
+| glm-5.3-flash (NVIDIA API) | timed out after 300 s, twice | | | |
+
+So GLM 5.3 Flash, the top scorer above, cannot be used through NVIDIA's free API today.
+
+## 3. List prices (OpenRouter, per million tokens, read 10 Dec)
+
+| Model | Input | Output | Cache read |
+|---|---|---|---|
+| google/gemini-3.5-flash-lite | $0.30 | $2.50 | $0.03 |
+| nvidia/nemotron-3-ultra | $0.30 | $1.20 | $0.06 |
+| mistralai/mistral-large-4 | $0.70 | $2.10 | $0.07 |
+| nvidia/nemotron-3.5-lightning | $0.025 | $0.10 | $0.005 |
+
+Gaps against Lightning: Flash-Lite 12x input, 25x output; Mistral Large 4 28x, 21x. Both pass the 3x rule. Prices move daily (see observations/prices-openrouter-2026-12-10.json and KNOWN_GAPS.md).
+
+## 4. Free limits that matter for the runs
+
+- Gemini 3.5 Flash-Lite free tier: 15 requests a minute, 500 a day, per Google project (AI Studio, 8 Dec). Pi 1.8.0 does not retry Gemini's 429, because its message mentions "billing" (observations/2026-12-08-free-models-in-pi.md).
+- NVIDIA free API: about 40 requests a minute per model (measured 8 Dec, not published); Pi retries NVIDIA's 429 and 503.

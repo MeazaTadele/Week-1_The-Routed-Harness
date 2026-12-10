@@ -1,62 +1,71 @@
 {
- "source": "https://openrouter.ai/api/v1/models",
- "read_utc": "2026-12-10",
- "models": [
-  {
-   "id": "moonshotai/kimi-k3.1-pro",
-   "pricing": {
-    "prompt": "0.000000253",
-    "completion": "0.0000081",
-    "input_cache_read": "0.00000018"
-   }
-  },
-  {
-   "id": "minimax/minimax-m3.1-flash",
-   "pricing": {
-    "prompt": "0.00000013125",
-    "completion": "0.000000525",
-    "input_cache_read": "0.000000013125"
-   }
-  },
-  {
-   "id": "nvidia/nemotron-3.5-super-vl",
-   "pricing": {
-    "prompt": "0.00000015",
-    "completion": "0.00000047",
-    "input_cache_read": "0.00000002"
-   }
-  },
-  {
-   "id": "mistralai/mistral-large-4-0",
-   "pricing": {
-    "prompt": "0.0000007",
-    "completion": "0.0000021",
-    "input_cache_read": "0.00000007"
-   }
-  },
-  {
-   "id": "z-ai/glm-5.3-flash",
-   "pricing": {
-    "prompt": "0.000000105",
-    "completion": "0.00000034",
-    "input_cache_read": "0.00000002"
-   }
-  },
-  {
-   "id": "nvidia/nemotron-3.5-lightning",
-   "pricing": {
-    "prompt": "0.000000025",
-    "completion": "0.0000001",
-    "input_cache_read": "0.000000005"
-   }
-  },
-  {
-   "id": "nvidia/nemotron-3-ultra-550b-a55b",
-   "pricing": {
-    "prompt": "0.0000003",
-    "completion": "0.0000012",
-    "input_cache_read": "0.00000006"
-   }
-  }
- ]
+  "source": "https://openrouter.ai/api/v1/models",
+  "read_utc": "2026-12-10",
+  "models": [
+    {
+      "id": "moonshotai/kimi-k3.1-pro",
+      "pricing": {
+        "prompt": "0.000000253",
+        "completion": "0.0000081",
+        "input_cache_read": "0.00000018"
+      }
+    },
+    {
+      "id": "minimax/minimax-m3.1-flash",
+      "pricing": {
+        "prompt": "0.00000013125",
+        "completion": "0.000000525",
+        "input_cache_read": "0.000000013125"
+      }
+    },
+    {
+      "id": "nvidia/nemotron-3.5-super-vl",
+      "pricing": {
+        "prompt": "0.00000015",
+        "completion": "0.00000047",
+        "input_cache_read": "0.00000002"
+      }
+    },
+    {
+      "id": "mistralai/mistral-large-4-0",
+      "pricing": {
+        "prompt": "0.0000007",
+        "completion": "0.0000021",
+        "input_cache_read": "0.00000007"
+      }
+    },
+    {
+      "id": "z-ai/glm-5.3-flash",
+      "pricing": {
+        "prompt": "0.000000105",
+        "completion": "0.00000034",
+        "input_cache_read": "0.00000002"
+      }
+    },
+    {
+      "id": "nvidia/nemotron-3.5-lightning",
+      "pricing": {
+        "prompt": "0.000000025",
+        "completion": "0.0000001",
+        "input_cache_read": "0.000000005"
+      }
+    },
+    {
+      "id": "nvidia/nemotron-3-ultra-550b-a55b",
+      "pricing": {
+        "prompt": "0.0000003",
+        "completion": "0.0000012",
+        "input_cache_read": "0.00000006"
+      }
+    },
+    {
+      "id": "google/gemini-3.5-flash-lite",
+      "pricing": {
+        "prompt": "0.0000003",
+        "completion": "0.0000025",
+        "input_cache_read": "0.00000003"
+      },
+      "read_note": "added later on 10 Dec from the same source"
+    }
+  ]
 }
