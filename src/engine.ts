@@ -12,6 +12,10 @@ export type EngineInput = {
   ladder: Step[]; // from policy.yaml, lowest first (cheap:low, cheap:high, middle:low, ...)
   current: Step; // the step the last call used
   clues: ClueSnapshot;
+  // The written task: a helper's spec, or the lead's task text. null when not known.
+  // Engine 2 reads it; engine 1 ignores it. It can only move the SUGGESTION:
+  // floors are applied after the engine, so task text can never go below a floor.
+  task?: string | null;
 };
 
 export type EngineSuggestion = {

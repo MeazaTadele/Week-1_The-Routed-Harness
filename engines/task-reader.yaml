@@ -1,0 +1,29 @@
+# Engine 2: "read the task first" (no LLM). Code: src/engines/task-reader-engine.ts.
+# It scores the written task (a helper's spec, or the lead's task) with simple,
+# readable rules and suggests a tier. It does not look at what happens during
+# the run: that is engine 1's job. The engine only suggests; policy.yaml decides.
+#
+# PROPOSED starting values (Claude, 10 Dec 2026), not yet confirmed by Meaza.
+# To be tuned on non-held-out tasks only.
+
+points:                     # each rule that matches adds 1 point
+  many_files: 3             # the task names at least this many different files
+  long_task_words: 300      # the task has more than this many words
+  hard_words:               # the task mentions any of these (case does not matter)
+    - concurrency
+    - race condition
+    - deadlock
+    - thread
+    - async
+    - performance
+    - memory leak
+    - security
+    - migration
+    - refactor
+    - architecture
+  no_error_given: true      # the task gives no error message, traceback or failing test to start from
+
+tiers_by_points:            # total points -> suggested tier
+  cheap: [0, 1]             # 0 or 1 point
+  middle: [2, 2]            # 2 points
+  strong: [3, 4]            # 3 or 4 points

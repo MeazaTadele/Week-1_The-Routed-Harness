@@ -542,3 +542,15 @@ Evidence: observations/2026-12-10-model-pool-tests.md, section 6.
 - Why: NVIDIA ignores `reasoning_effort`; thinking off gave wrong answers in the test; a cap keeps the cache (observations/2026-12-10-model-pool-tests.md, section 6).
 - To confirm: Meaza asks at stand-up whether this is acceptable.
 - Not built yet.
+
+## Decided · 10 Dec 2026 · Keep the model pool despite Gemini's limits
+
+- Meaza: "lets keep the pool for now". Option 1 stays (A/strong = Gemini 3.5 Flash-Lite). The confirmed limits (15 requests and 250K tokens a minute, 500 a day per Google project) are a known risk; ways around them (more Google projects, pacing, another A) are left open.
+
+## Decided · 10 Dec 2026 · Engine 2 is "read the task first"
+
+- Meaza: "for engine 2 i take your recommendation. start building".
+- What it is: a second rules engine with no LLM (`src/engines/task-reader-engine.ts`, settings in `engines/task-reader.yaml`). It reads the written task (a helper's spec or the lead's task text) and adds one point per rule: names 3 or more files; longer than 300 words; mentions a hard word (concurrency, race condition, refactor, ...); gives no error message or failing test. 0 to 1 point = cheap, 2 = middle, 3 to 4 = strong. It does not look at the run, so it suggests the same tier for the whole task. Confidence 0.5.
+- Why: it gives a real comparison with engine 1 (decide up front from the task vs decide from what happens during the run), the question the brief raises with TwinRouterBench.
+- Proposed, not confirmed by Meaza: the rule limits and word list in `engines/task-reader.yaml` (Claude's starting values; to be tuned on non-held-out tasks only).
+- How it plugs in: `EngineInput` gained an optional `task` field; engine 1 ignores it. The policy is unchanged, and floors still come after the engine (tested: an "easy" task touching `src/payments/` still runs on strong).
