@@ -488,3 +488,14 @@ Files: `src/trace.ts`, `src/receipt.ts`, `src/route-explain.ts`, tests in `test/
 ## Challenge · 9 Dec 2026 · Docker does not start on the cloud machine
 
 `dockerd` timed out starting containerd, so Pi cannot be run here (rule: Pi only runs in the container). Pi tests (including the A-candidate test) move to Meaza's laptop or a later session.
+
+## Input · 10 Dec 2026 · Tutors' answer: "provider" means the company that made the model
+
+Tutors (Slack thread on the free-keys guide), relayed by Meaza: "By provider, we mean the company behind the model, not necessarily the API service you're accessing it through... using two models from different companies through the same API service can count, provided you can verify their providers and reference prices."
+
+What this means (options for Meaza; nothing chosen yet):
+- Our current pair, A = Nemotron 3 Ultra and B = Nemotron 3.5 Lightning, is two NVIDIA models, so it does not count.
+- List prices on 10 Dec (OpenRouter, per 1M tokens in / out, saved in `observations/prices-openrouter-2026-12-10.json`): Ultra $0.30 / $1.20; Lightning $0.025 / $0.10; GLM 5.3 Flash (Z.ai) $0.105 / $0.34; MiniMax M3.1 Flash $0.131 / $0.525; Mistral Large 4 $0.70 / $2.10; Kimi K3.1 Pro (Moonshot AI) $0.253 / $8.10.
+- Pairs that pass 3x on both today: Mistral Large 4 + Lightning (28x / 21x); Kimi K3.1 Pro + Lightning (10x / 81x); Mistral Large 4 + GLM 5.3 Flash (6.7x / 6.2x). Ultra + GLM 5.3 Flash fails on input today (2.9x / 3.5x), although it passed with 9 Dec prices. Ultra + MiniMax fails (2.3x / 2.3x).
+- A must be the strongest model in the pool. No source found shows Kimi or Mistral Large 4 stronger than Ultra, so with either as A, Ultra would have to leave the pool.
+- Tested inside Pi on 8 Dec: Ultra, Lightning, GLM 5.3 Flash, MiniMax (one tool call each). Not yet tested inside Pi: Kimi K3.1 Pro, Mistral Large 4.
