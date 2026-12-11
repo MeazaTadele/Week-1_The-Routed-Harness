@@ -138,3 +138,14 @@ test("the stay estimate uses the share of input the provider actually cached on 
   assert.equal(ds[2].cachedShareUsed, 0.5);
   assert.ok(ds[2].stayUsd > ds[1].stayUsd, "half-cached prefix costs more than a fully cached one");
 });
+
+test("latency is measured from when the request is sent, not from the decision", () => {
+  const { router, tick, records } = setup((c) => ({ ...c, confidence: 0.5, reasons: [] }));
+  router.decideNext("task", "task");
+  tick(20); // pacer wait before the request leaves
+  router.requestSent();
+  tick(2);
+  router.callFinished("google", "gemini-3.5-flash-lite", usage(30000, 0, 500), null);
+  const u = records().find((r: any) => r.kind === "usage") as any;
+  assert.equal(u.latencyMs, 2000);
+});

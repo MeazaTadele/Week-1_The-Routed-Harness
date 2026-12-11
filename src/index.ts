@@ -175,7 +175,9 @@ export default function (pi: ExtensionAPI) {
   registerPacer(pi, (model, ms) => trace.write({ kind: "pace", task, agent: router.agent, time: new Date().toISOString(), model, waitedMs: ms }));
 
   // The NVIDIA thinking cap: top-level request fields only, for the chosen model.
+  // Registered after the pacer, so it runs once the pacer's wait is over.
   pi.on("before_provider_request", (event: any) => {
+    router.requestSent();
     if (!routingOn) return undefined;
     const fields = router.requestFields();
     const c = router.lastChoice;

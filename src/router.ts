@@ -225,6 +225,14 @@ export class Router {
     return { ...this.lastChoice, stuck };
   }
 
+  // The request is about to leave (after the pacer's wait, and again on each of Pi's
+  // retries): latency is measured from here, as the pacer's recorder does for A and B.
+  // Added 11 Dec after the held-out runs: before, Best's latency started at the decision
+  // and included pacer waits and retry back-offs (KNOWN_GAPS.md).
+  requestSent(): void {
+    this.calledAt = this.now();
+  }
+
   // Pi finished a model call: record what the provider reported.
   callFinished(provider: string, model: string, usage: ReportedUsage, error: string | null): void {
     const key = `${provider}/${model}`;

@@ -42,6 +42,8 @@ Prices per model (input, cache read, cache write, output, cache lifetime) come f
 - **Break-even** = extra cost of switching ÷ saving per later call (both warm), rounded up.
 - **Effort change on the same model:** on NVIDIA the cache survives (tested 10 Dec); on Gemini it is counted as lost.
 
+`ESTIMATES.md` checks these estimates against the usage the providers reported in the held-out runs, explains why the stay estimate runs high, and shows, with these formulas and the runs' own call sizes, when each switch pays.
+
 Simplifications (in `KNOWN_GAPS.md`): later calls are assumed to look like this one; the target is assumed fully cold; output length is the run's average so far; token counts of new text are estimated at 4 characters per token.
 
 ## What each switch loses

@@ -658,3 +658,9 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
 - **Decision: no fix to the router and no re-run of the held-out tasks.** Why: changing code after seeing held-out results and running them again is tuning on the held-out set (hard rule 2). The 503 and quota failures are real provider behaviour and stay in the results.
   - Rejected: re-running best-ai's quota-stopped tasks after the 08:00 UTC reset. It would make best-ai look better than what happened, and best-ai is only a comparison row; its losses are explained in FAILURES.md and KNOWN_GAPS.md instead.
 - **Recommendation written in MEMO.md:** do not roll out the router as built; it cost close to A and passed nothing more. Meaza to read and confirm or change it before submitting.
+
+## Decided (Claude, under Meaza's delegation) · 11 Dec 2026 · Rubric check fixes
+
+- RESULTS.md now shows the cost split as totals per configuration, a per-task table, and a generated list of where Best did worse than A, because the brief asks for each of these.
+- Found that Best's latency was timed from the routing decision, not from the request, so it included pacer waits and retry back-offs. Fixed in code with a test; the held-out runs were **not** repeated (that would be a second try only for one configuration). RESULTS.md prints the caveat; the gap is in KNOWN_GAPS.md.
+- ESTIMATES.md now explains, from the data, why the stay estimate runs high (the cached share learned from earlier calls was lower than the provider's actual share) and has a "When a switch pays" table made by the script from `models.yaml` prices and the runs' own call sizes. It shows the lead's hand-down from Gemini to Ultra pays only at small prefixes. Written down in KNOWN_GAPS.md; not changed after the held-out runs.
