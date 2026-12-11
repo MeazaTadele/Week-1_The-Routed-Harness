@@ -32,6 +32,18 @@ def trace_files():
 def under_floor(path):
     return any(part in FLOOR_DIRS for part in re.split(r"[\\/]", path))
 
+# Other errors are grouped by kind, from fixed text in the provider's message.
+KINDS = [
+    ("gemini-thought-signature", lambda m, e: "thought_signature" in e,
+     "Gemini 400: an earlier tool call in the conversation has no thought signature (after a switch back to Gemini; Pi does not retry a 400)"),
+    ("gemini-503-busy", lambda m, e: "gemini" in m and "503" in e, "Gemini 503 'high demand' (Pi retries; the task stops when the retries run out)"),
+    ("nvidia-error", lambda m, e: "nvidia" in m, "NVIDIA error"),
+    ("other", lambda m, e: True, "other"),
+]
+
+def kind_of(model, error):
+    return next(k for k, test, _ in KINDS if test(model or "", error))
+
 def scan():
     found = {"floors-quietly-off": [], "helpers-spawn-helpers": [], "gemini-limit-billing": []}
     other = []
@@ -53,9 +65,9 @@ def scan():
                 if "gemini" in r.get("model", "") and "429" in e and "billing" in e:
                     found["gemini-limit-billing"].append((label, f"{rel}:{n}", f"{r.get('agent', 'lead')} call {r.get('call')} ended on Gemini's billing 429"))
                 else:
-                    other.append((label, f"{rel}:{n}", f"{r.get('agent', 'lead')} call {r.get('call')}: {e[:90]}"))
+                    other.append((label, f"{rel}:{n}", f"{r.get('agent', 'lead')} call {r.get('call')}: {e[:90]}", kind_of(r.get("model"), e)))
             elif k == "helper" and r.get("event") in ("stuck", "failed"):
-                other.append((label, f"{rel}:{n}", f"helper {r['helper']} attempt {r['attempt']} {r['event']}: {(r.get('note') or '')[:80]}"))
+                other.append((label, f"{rel}:{n}", f"helper {r['helper']} attempt {r['attempt']} {r['event']}: {(r.get('note') or '')[:80]}", "helper"))
     return found, other
 
 def predictions():
@@ -88,10 +100,19 @@ def main():
         lines.append(f"| {name} | {p} | {'yes' if o else 'no'} | {ev} |")
     score = sum(brier) / len(brier) if brier else None
     lines += ["", f"**Brier score:** {score:.4f} over {len(brier)} scenarios (0 is perfect; always saying 0.5 scores 0.25)." if score is not None else "", "",
-              "### Other errors seen in the traces", "", "| Run | Where | What |", "|---|---|---|"]
-    lines += [f"| {l} | `{f}` | {d} |" for l, f, d in other[:60]] or ["| none | | |"]
-    if len(other) > 60:
-        lines.append(f"| … {len(other) - 60} more | | |")
+              "### Other errors seen in the traces, by kind", "",
+              "Counted per failed call record (a call Pi retried counts once per attempt). Runs: held-out (`traces/`), practice and development.", "",
+              "| Kind | What it is | Failed calls | Runs it appears in | First examples |", "|---|---|---|---|---|"]
+    names = {k: d for k, _, d in KINDS} | {"helper": "a helper stopped or failed"}
+    for k in list(names):
+        hits = [o for o in other if o[3] == k]
+        if not hits:
+            continue
+        runs = sorted({l for l, _, _, _ in hits})
+        ex = "<br>".join(f"`{f}`" for _, f, _, _ in hits[:3])
+        lines.append(f"| {k} | {names[k]} | {len(hits)} | {len(runs)}: {', '.join(runs[:6])}{' …' if len(runs) > 6 else ''} | {ex} |")
+    if not other:
+        lines.append("| none | | | | |")
     lines += ["", END]
     fp = ROOT / "FAILURES.md"
     text = fp.read_text()

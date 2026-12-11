@@ -1,0 +1,20 @@
+{
+  "task": "task-2026-12-11T14-16-29-022Z-1045",
+  "calls": 23,
+  "modelMix": {
+    "google/gemini-3.5-flash-lite": 4,
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b": 19
+  },
+  "tokens": {
+    "inputTokens": 66785,
+    "cacheReadTokens": 184128,
+    "cacheWriteTokens": 0,
+    "outputTokens": 11034
+  },
+  "costUsd": 0.037376129999999994,
+  "cacheHitRate": 0.7338320453703077,
+  "pinnedToAEstimateUsd": 0.038087739999999995,
+  "missingPrices": [],
+  "engineCalls": 5,
+  "engineCostUsd": 0.0006753500000000001
+}

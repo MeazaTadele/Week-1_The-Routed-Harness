@@ -651,3 +651,10 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
 - The Docker daemon ran as a background task of the Claude session, which stops such tasks after 2 hours. It stopped at 13:37 UTC while Best was running `copier-org__copier-2646`, so that trial ended with an agent error and no trace; the runs queued after it failed at once, before any container started.
 - **Handled:** the cut-off Best trial is not counted (set aside outside the repo; it has no trace and no verifier result). Docker was restarted; Best is run again on the three tasks it had not finished, then best-ai on all five, each batch short enough to finish inside the 2-hour limit.
 - **Effect on the results:** none of the counted trials ran while Docker was failing. Best's copier trial is a second attempt in the sense that one earlier attempt was cut off by infrastructure, not by the agent; this is disclosed here and in KNOWN_GAPS.md.
+
+## Decided (Claude, on Meaza's delegation) · 11 Dec 2026 · What to do about the failures in the held-out runs
+
+- **Seen:** (1) in best-ai, a step back up to Gemini after NVIDIA tool calls failed with HTTP 400 (missing thought signature), ending the task; (2) Gemini's daily quota ran out during best-ai (the last configuration in the queue); (3) Gemini 503 "high demand" in many runs, ending Best's fusesoc task.
+- **Decision: no fix to the router and no re-run of the held-out tasks.** Why: changing code after seeing held-out results and running them again is tuning on the held-out set (hard rule 2). The 503 and quota failures are real provider behaviour and stay in the results.
+  - Rejected: re-running best-ai's quota-stopped tasks after the 08:00 UTC reset. It would make best-ai look better than what happened, and best-ai is only a comparison row; its losses are explained in FAILURES.md and KNOWN_GAPS.md instead.
+- **Recommendation written in MEMO.md:** do not roll out the router as built; it cost close to A and passed nothing more. Meaza to read and confirm or change it before submitting.
