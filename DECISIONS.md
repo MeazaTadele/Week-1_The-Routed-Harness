@@ -645,3 +645,9 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
 - **Docker had stopped** (the daemon started for the practice run ended with that shell). Every Harbor job ended in about a second with "Docker daemon is not running"; no container, no Pi, no trial. Fix: restart `dockerd` as its own long-running task.
 - **Docker Hub refused the task images (429), again.** The first task errored while building its image (no container, no Pi). Same fix as on 8–10 Dec: pull the five images through `mirror.gcr.io` and tag them with their Docker Hub names.
 - These attempts never reached the agent, so they are not trials of any configuration. Their job folders were deleted before the real runs, and no results come from them.
+
+## Challenge · 11 Dec 2026 · Docker stopped mid-run (the session's 2-hour limit)
+
+- The Docker daemon ran as a background task of the Claude session, which stops such tasks after 2 hours. It stopped at 13:37 UTC while Best was running `copier-org__copier-2646`, so that trial ended with an agent error and no trace; the runs queued after it failed at once, before any container started.
+- **Handled:** the cut-off Best trial is not counted (set aside outside the repo; it has no trace and no verifier result). Docker was restarted; Best is run again on the three tasks it had not finished, then best-ai on all five, each batch short enough to finish inside the 2-hour limit.
+- **Effect on the results:** none of the counted trials ran while Docker was failing. Best's copier trial is a second attempt in the sense that one earlier attempt was cut off by infrastructure, not by the agent; this is disclosed here and in KNOWN_GAPS.md.

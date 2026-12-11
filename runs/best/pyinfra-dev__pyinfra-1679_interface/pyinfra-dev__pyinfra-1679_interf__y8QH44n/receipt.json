@@ -1,0 +1,19 @@
+{
+  "task": "task-2026-12-11T13-14-45-718Z-1045",
+  "calls": 59,
+  "modelMix": {
+    "google/gemini-3.5-flash-lite": 59
+  },
+  "tokens": {
+    "inputTokens": 324327,
+    "cacheReadTokens": 2152289,
+    "cacheWriteTokens": 0,
+    "outputTokens": 35986
+  },
+  "costUsd": 0.2518317699999999,
+  "cacheHitRate": 0.8690442926961628,
+  "pinnedToAEstimateUsd": 0.25183176999999995,
+  "missingPrices": [],
+  "engineCalls": 0,
+  "engineCostUsd": 0
+}
