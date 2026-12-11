@@ -10,3 +10,10 @@ What these runs show (one task, one trial each; not evidence about savings):
 - **No helper was started in either Best trial,** although the lead's system prompt listed the helper tool and the delegation guidance (checked in `pi.txt`). The lead model chose not to delegate. Routing can then save only through the hand-down. Listed in `KNOWN_GAPS.md`.
 - **Estimates against reported usage:** after the partial-cache fix, the median predicted ÷ actual cost per call is close to one (see `RESULTS-practice-estimates.md`); before it, the stay estimate was about half the actual (first trial, recorded in `DECISIONS.md`).
 - **Provider errors:** Gemini answered several 503 "high demand" errors in A and Best (Pi retried them); the pacer waited in A and Best to stay under Gemini's per-minute limit; no billing 429 after the pacer was added.
+
+## 11 Dec: the router with engine 2 (AI), one trial (`best-ai`)
+
+- **It passed the task**, the first configuration to do so (A, B and Best failed it on 10 Dec; every model failed it on 8 Dec). Numbers in `RESULTS-practice.md` (generated).
+- **This does not show the AI engine is better.** One task, one trial each, and different days: the provider's answers vary from run to run. The engine's own suggestions mostly were not followed: it suggested `cheap:low` at calls 1, 6 and 18, and the policy kept the lead on the strong tier at first (`no-switch:does-not-pay-back`), then made its one hand-down to the middle tier at call 3, the same pattern as Best's second trial, and refused further hand-downs (`no-switch:hand-down-already-used`). At call 23 the engine suggested `strong:medium`, and the policy stepped up (effort at call 24, model at call 25).
+- **What it does show:** engine 2 works end to end in Harbor: the plugin loaded with `engine: ai`, 4 engine calls (first, then 3 after the run changed), all answered in 6.8–11.7 s, about 480 input and 1,070 output tokens each, and their cost is counted in the table (shown in the notes).
+- **No helper was started** this time either.
