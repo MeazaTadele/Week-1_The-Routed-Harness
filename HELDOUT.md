@@ -1,1 +1,3 @@
-Placeholder. On Friday, replace this entire file with the held-out task id list exactly as the program team shares it, with no edits.
+@channel Hi all, here are the held-out tasks for the Week 1 Final. Everyone runs the same five, from the SWE-rebench leaderboard dataset on Harbor:
+
+nesquena__hermes-webui-330_interface: hub.harborframework.com/tasks/swe-rebench/nesquena__hermes-webui-330_interfacepyinfra-dev__pyinfra-1679_interface: hub.harborframework.com/tasks/swe-rebench/pyinfra-dev__pyinfra-1679_interfacecopier-org__copier-2646: hub.harborframework.com/tasks/swe-rebench/copier-org__copier-2646olofk__fusesoc-776_interface: hub.harborframework.com/tasks/swe-rebench/olofk__fusesoc-776_interfacesigma67__ytmusicapi-909_interface: hub.harborframework.com/tasks/swe-rebench/sigma67__ytmusicapi-909_interface

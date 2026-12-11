@@ -626,3 +626,16 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
 ## Challenge · 11 Dec 2026 · Node's fetch ignored the cloud proxy
 
 - The first live test of engine 2 in the cloud session failed with HTTP 401: Node's built-in `fetch` does not use `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1`, so the proxy never added the key. With it set (as `dev/harbor-test/cloud-proxy.compose.yaml` already does for Harbor), 3 of 3 live asks answered. Only affects the cloud session; on a laptop the key comes from `dev/.env`.
+
+## Input · 11 Dec 2026 · Held-out list received
+
+- Meaza pasted the program team's Slack message (11 Dec, about 11:35 UTC): five SWE-rebench leaderboard tasks. `HELDOUT.md` holds that paste exactly as given, not edited.
+- **Challenge:** in the paste the line breaks between the five "id: link" pairs were lost, so the ids run into each other and `results.py`'s id pattern found only 1 of 5. Fix: the script now reads an id where it appears twice, as "<id>: hub.harborframework.com/tasks/swe-rebench/<id>" (`heldout_ids` in `scripts/results.py`); it finds all five. `HELDOUT.md` itself was not touched.
+- All five tasks are in the local copy of the dataset. None was used for tuning: the only task tuned on is `matthewwithanm__python-markdownify-200`.
+
+## Decided (Claude, on Meaza's delegation) · 11 Dec 2026 · How the held-out runs are run
+
+- **Four configurations, one trial each per task:** A, B, Best (engine 1) and best-ai (engine 2, the AI engine) as a comparison. One trial because of the free tiers' daily limits; this is a limit on what the results can show (KNOWN_GAPS.md).
+- **Two lanes at once:** A → Best → best-ai in one lane (they use Gemini), B in another (NVIDIA only, no Gemini). The pacer cannot see other containers, so two lanes may run together only when they share no model's limit; B starts before Best, which also uses NVIDIA, would collide with it only if B were still running (B takes far less time). Each lane runs one task at a time.
+- **Gemini's daily quota (500 requests a day per project):** A runs first, while the quota is fresh. If the quota runs out mid-way, the trials it stops are a provider failure (recorded in FAILURES.md), and they are run again after the daily reset (08:00 UTC); any re-run is disclosed, and `results.py` uses the latest trial per task and reports how many were ignored.
+- **No tuning after seeing held-out results.** Settings stay as committed before the runs began.

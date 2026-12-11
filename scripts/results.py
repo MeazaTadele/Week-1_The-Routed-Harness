@@ -19,6 +19,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT  # where runs/ and traces/ are read from (--data for practice runs)
 ID = re.compile(r"\b[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+-\d+\b")
+# HELDOUT.md is kept exactly as pasted. The program's message lists "id: link" pairs,
+# and in the paste the line breaks between pairs were lost, so ids run into each other.
+# Each pair repeats its id at the end of its link, so an id is read where it appears
+# twice: "<id>: hub.harborframework.com/tasks/swe-rebench/<id>".
+HELDOUT_PAIR = re.compile(r"([A-Za-z0-9.-]+__[A-Za-z0-9_.-]+?): hub\.harborframework\.com/tasks/swe-rebench/\1")
+
+def heldout_ids(text):
+    return sorted(set(HELDOUT_PAIR.findall(text)) or set(ID.findall(text)))
 CONFIGS = [("A", "A: strongest model pinned"), ("B", "B: cheapest model pinned"), ("best", "Best: the router (engine 1, rules)"),
            ("best-ai", "Router with engine 2 (AI), compared only")]
 
@@ -246,7 +254,7 @@ def main():
             raise SystemExit("--ids needs --out, and never RESULTS.md (RESULTS.md reports only HELDOUT.md ids)")
         ids, out, src = a.ids.split(","), Path(a.out), "the ids given on the command line (NOT held out)"
     else:
-        ids = sorted(set(ID.findall((ROOT / "HELDOUT.md").read_text())))
+        ids = heldout_ids((ROOT / "HELDOUT.md").read_text())
         if not ids:
             raise SystemExit("HELDOUT.md holds no task ids yet")
         out, src = ROOT / "RESULTS.md", "HELDOUT.md"
