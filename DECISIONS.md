@@ -639,3 +639,9 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
 - **Two lanes at once:** A → Best → best-ai in one lane (they use Gemini), B in another (NVIDIA only, no Gemini). The pacer cannot see other containers, so two lanes may run together only when they share no model's limit; B starts before Best, which also uses NVIDIA, would collide with it only if B were still running (B takes far less time). Each lane runs one task at a time.
 - **Gemini's daily quota (500 requests a day per project):** A runs first, while the quota is fresh. If the quota runs out mid-way, the trials it stops are a provider failure (recorded in FAILURES.md), and they are run again after the daily reset (08:00 UTC); any re-run is disclosed, and `results.py` uses the latest trial per task and reports how many were ignored.
 - **No tuning after seeing held-out results.** Settings stay as committed before the runs began.
+
+## Challenge · 11 Dec 2026 · Held-out runs: two false starts before any task ran
+
+- **Docker had stopped** (the daemon started for the practice run ended with that shell). Every Harbor job ended in about a second with "Docker daemon is not running"; no container, no Pi, no trial. Fix: restart `dockerd` as its own long-running task.
+- **Docker Hub refused the task images (429), again.** The first task errored while building its image (no container, no Pi). Same fix as on 8–10 Dec: pull the five images through `mirror.gcr.io` and tag them with their Docker Hub names.
+- These attempts never reached the agent, so they are not trials of any configuration. Their job folders were deleted before the real runs, and no results come from them.
