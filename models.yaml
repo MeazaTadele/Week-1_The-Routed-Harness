@@ -23,7 +23,7 @@ models:
     provider: nvidia
     model: nvidia/nemotron-3.5-lightning-30b-a3b
     open_source: true
-    reasoning_levels: [low, high]   # Pi 1.8.0 sends no effort to NVIDIA, and NVIDIA ignores reasoning_effort; the plugin must set a thinking cap or off instead (mapping open, DECISIONS.md)
+    reasoning_levels: [low, high]   # Pi 1.8.0 sends no effort to NVIDIA, and NVIDIA ignores reasoning_effort; the plugin must set a thinking cap or off instead (decided 10 Dec: low = nvext.max_thinking_tokens 2000, high = no cap; confirmed by the instructor 11 Dec, DECISIONS.md)
     context_window: 262144          # Pi 1.8.0's built-in model data (NVIDIA's card says up to 1M; Pi uses 262,144)
     prices: { input: 0.025, cache_read: 0.005, cache_write: 0.025, output: 0.10 }   # no write premium listed: writing the cache costs the normal input price
     cache_lifetime_seconds: 600     # measured 10 Dec: cached after 10 min, gone after 20 min (one probe each; lower bound)
@@ -36,7 +36,7 @@ models:
     provider: nvidia
     model: nvidia/nemotron-3-ultra-550b-a55b
     open_source: true
-    reasoning_levels: [low, high]   # same as lightning: mapping to a thinking cap or off is open
+    reasoning_levels: [low, high]   # same as lightning: low = thinking cap 2000, high = no cap (decided 10 Dec, confirmed 11 Dec)
     context_window: 1000000         # Pi 1.8.0's data and NVIDIA's card (up to 1M)
     prices: { input: 0.30, cache_read: 0.06, cache_write: 0.30, output: 1.20 }    # no write premium listed: normal input price
     cache_lifetime_seconds: 120     # measured 10 Dec: cached after 2 min, gone after 5 min (one probe each; lower bound)

@@ -1,0 +1,27 @@
+# Engine 2: the AI engine (the brief's "hosted decision model"). Code: src/engines/ai-engine.ts.
+# Jev is not available to us, so a small model of our own choosing reads the task
+# and a short summary of the run, and suggests a tier, an effort and a confidence.
+# It only suggests; policy.yaml decides and the floors are applied after it.
+# When its answer cannot be used, it falls back to the rules-only task reader
+# (engines/task-reader.yaml), and the decision record says so.
+#
+# Choices made by Claude on Meaza's delegation, 11 Dec 2026 (DECISIONS.md):
+# - Lightning: the cheapest model in the pool, the highest free limit (about 40
+#   requests a minute), and its tokens are priced in models.yaml, so each engine
+#   call's cost is counted in the task's cost.
+# - Thinking capped (NVIDIA's nvext.max_thinking_tokens), so a decision stays quick.
+# - Asked at the first decision, then again only when the run changed and at least
+#   5 calls passed, or after 20 calls: a few extra calls per task, not one per call.
+
+provider: nvidia
+model: nvidia/nemotron-3.5-lightning-30b-a3b
+base_url: https://integrate.api.nvidia.com/v1
+api_key_env: NVIDIA_API_KEY
+request_fields:
+  nvext:
+    max_thinking_tokens: 1000
+max_tokens: 2000
+timeout_ms: 30000
+max_task_chars: 6000
+reask_min_calls: 5
+reask_max_calls: 20

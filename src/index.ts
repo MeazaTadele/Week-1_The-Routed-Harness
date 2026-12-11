@@ -29,7 +29,8 @@ import { explainLatest } from "./route-explain.ts";
 import { makeReceipt, formatReceipt } from "./receipt.ts";
 import { ClueCollector } from "./signals.ts";
 import { runHelper, specText, specPaths, STUCK_MARKER, type HelperSpec } from "./helpers.ts";
-import { registerPacer } from "./pacer.ts";
+import { registerPacer, loadPacing, pace } from "./pacer.ts";
+import { createAiEngine, loadAiEngineConfig, type EngineCallReport } from "./engines/ai-engine.ts";
 
 const ENTRY = fileURLToPath(import.meta.url);
 const ROOT = process.env.COPPERLINE_HOME ?? resolve(dirname(ENTRY), "..");
@@ -60,15 +61,38 @@ export default function (pi: ExtensionAPI) {
   const models = loadModels(join(ROOT, "models.yaml"), policy.tiers);
   checkModelsAgainstPolicy(policy, models);
   const engineName = process.env.COPPERLINE_ENGINE ?? "rules";
-  const engine: Engine =
-    engineName === "task-reader"
-      ? createTaskReaderEngine(loadTaskReaderConfig(join(ROOT, "engines", "task-reader.yaml")))
-      : createRulesEngine(loadRulesEngineConfig(join(ROOT, "engines", "rules-engine.yaml")));
-
   const isHelper = process.env.COPPERLINE_ROLE === "helper";
   const task = process.env.COPPERLINE_TASK_ID ?? `task-${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`;
   const traceDir = process.env.COPPERLINE_TRACE_DIR ?? join(process.cwd(), ".copperline");
   const trace = new TraceWriter(join(traceDir, "trace.jsonl"));
+  const agentName = isHelper ? `helper:${process.env.COPPERLINE_HELPER_ID ?? "h?"}` : "lead";
+
+  // Engine 2 (AI): asks a hosted decision model; the rules-only task reader is its
+  // fallback when the model gives no usable answer. Each engine call is traced and its
+  // tokens count in the task's cost. Its requests go through the same pacer files.
+  const makeEngine = (): Engine => {
+    const taskReader = () => createTaskReaderEngine(loadTaskReaderConfig(join(ROOT, "engines", "task-reader.yaml")));
+    if (engineName === "task-reader") return taskReader();
+    if (engineName === "ai") {
+      const pacing = loadPacing(join(ROOT, "pacing.yaml"));
+      const pacerDir = process.env.COPPERLINE_PACER_DIR ?? "/tmp/copperline-pacer";
+      return createAiEngine(loadAiEngineConfig(join(ROOT, "engines", "ai-engine.yaml")), {
+        fallback: taskReader(),
+        efforts: policy.effort_steps,
+        beforeCall: async (model, tokens) => {
+          await pace(pacing, pacerDir, model, tokens);
+        },
+        onCall: (r: EngineCallReport) =>
+          trace.write({ kind: "engine_call", task, agent: agentName, time: new Date().toISOString(), engine: "ai", ...r }),
+      });
+    }
+    if (engineName !== "rules") throw new Error(`copperline: unknown COPPERLINE_ENGINE '${engineName}' (rules, task-reader or ai)`);
+    return createRulesEngine(loadRulesEngineConfig(join(ROOT, "engines", "rules-engine.yaml")));
+  };
+  const engine = makeEngine();
+  // A separate instance picks helper start steps, so a helper's spec never replaces
+  // the lead's task inside the lead's engine (engine 2 keeps one answer per task).
+  const helperStartEngine = engineName === "ai" ? makeEngine() : engine;
   const helperStart: Step = (() => {
     const [tier, effort] = (process.env.COPPERLINE_HELPER_STEP ?? "").split(":");
     return tier && effort ? { tier, effort } : { tier: policy.tiers[0], effort: policy.effort_steps[policy.tiers[0]][0] };
@@ -96,7 +120,7 @@ export default function (pi: ExtensionAPI) {
     id: "route",
     name: "Copperline router",
     thinkingLevels: ["medium"],
-    route(request: any, ctx: any) {
+    async route(request: any, ctx: any) {
       // Retries stay on the model that failed (keeps the cache); direct requests
       // (a compaction summary) go to the model of the latest choice.
       if (request.reason === "retry" && request.failed) return { model: request.failed.model, thinkingLevel: request.failed.thinkingLevel ?? "medium" };
@@ -110,7 +134,9 @@ export default function (pi: ExtensionAPI) {
       const firstUser = msgs.find((m) => m.role === "user");
       const lastAssistant = msgs.map((m) => m.role).lastIndexOf("assistant");
       const newText = msgs.slice(lastAssistant + 1).map((m) => textOf(m.content)).join("\n");
-      const choice = router.decideNext(newText, firstUser ? textOf(firstUser.content) : null);
+      const taskText = firstUser ? textOf(firstUser.content) : null;
+      await router.prepareEngine(taskText);
+      const choice = router.decideNext(newText, taskText);
       if (choice.stuck) {
         console.error(`${STUCK_MARKER}: ${choice.rule} after ${router.callsMade - 1} calls`);
         throw new Error(`${STUCK_MARKER}: ${choice.rule}`);
@@ -234,7 +260,9 @@ export default function (pi: ExtensionAPI) {
         // The engine is asked from the bottom of the ladder: helpers start low unless the
         // engine reads a reason in the spec to start higher (engine 1 watches the run,
         // so with no run yet it keeps the lowest step).
-        const suggestion = engine.suggest({ ladder: ladder(policy), current: ladder(policy)[0], clues: emptyClues, task: firstSpec });
+        const startInput = { ladder: ladder(policy), current: ladder(policy)[0], clues: emptyClues, task: firstSpec };
+        await helperStartEngine.prepare?.(startInput);
+        const suggestion = helperStartEngine.suggest(startInput);
         let step: Step & { rule: string } = helperStartStep(policy, suggestion, specPaths(params), router.overCostCeiling);
         let note: string | null = null;
         for (let attempt = 1; ; attempt++) {

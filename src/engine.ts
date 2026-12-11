@@ -28,4 +28,8 @@ export type EngineSuggestion = {
 export type Engine = {
   name: string;
   suggest(input: EngineInput): EngineSuggestion;
+  // Optional: work that must happen before suggest() and may take time, such as
+  // asking a hosted decision model (engine 2). The plugin awaits it before each
+  // decision; suggest() itself stays quick and has no side effects.
+  prepare?(input: EngineInput): Promise<void>;
 };

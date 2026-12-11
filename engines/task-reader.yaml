@@ -1,4 +1,4 @@
-# Engine 2: "read the task first" (no LLM). Code: src/engines/task-reader-engine.ts.
+# Rules-only task reader: engine 2's fallback (and selectable alone, COPPERLINE_ENGINE=task-reader). Code: src/engines/task-reader-engine.ts.
 # It scores the written task (a helper's spec, or the lead's task) with simple,
 # readable rules and suggests a tier. It does not look at what happens during
 # the run: that is engine 1's job. The engine only suggests; policy.yaml decides.

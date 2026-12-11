@@ -28,7 +28,7 @@ PLUGIN_FILES = ["src", "engines", "policy.yaml", "models.yaml", "pacing.yaml", "
 
 
 class CopperlinePiOptions(PiOptions):
-    setup: Literal["A", "B", "best"] = Field(default="best", description="Which configuration this run is: A, B or best (the router). (Named setup because Harbor reserves 'config'.)")
+    setup: Literal["A", "B", "best", "best-ai"] = Field(default="best", description="Which configuration this run is: A, B, best (the router, engine 1) or best-ai (the router with the AI engine 2). (Named setup because Harbor reserves 'config'.)")
 
 
 class CopperlinePi(Pi):
@@ -53,5 +53,5 @@ class CopperlinePi(Pi):
 
     def build_cli_flags(self) -> str:
         flags = super().build_cli_flags()
-        entry = "index.ts" if self.options.setup == "best" else "pacer.ts"
+        entry = "index.ts" if self.options.setup in ("best", "best-ai") else "pacer.ts"
         return f"{flags} --extension {REMOTE_PLUGIN_DIR}/src/{entry}".strip()

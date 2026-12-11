@@ -100,7 +100,24 @@ export type HelperRecord = {
 // The pacer waited before a request, to stay under a free-tier limit (pacing.yaml).
 export type PaceRecord = { kind: "pace"; task: string; agent?: string; time: string; model: string; waitedMs: number };
 
-export type TraceRecord = DecisionRecord | UsageRecord | CompactionRecord | PluginLoadedRecord | TaskEndRecord | HelperRecord | PaceRecord;
+// Engine 2 asked its decision model (an LLM). Its usage is counted in the task's cost.
+export type EngineCallRecord = {
+  kind: "engine_call";
+  task: string;
+  agent?: string;
+  time: string;
+  engine: string;
+  provider: string;
+  model: string;
+  why: string; // first | run-changed | max-calls
+  latencyMs: number;
+  usage: ReportedUsage;
+  outcome: "used" | "unusable" | "failed";
+  error: string | null;
+  answer: { tier: string; effort: string | null; confidence: number; reason: string } | null;
+};
+
+export type TraceRecord = DecisionRecord | UsageRecord | CompactionRecord | PluginLoadedRecord | TaskEndRecord | HelperRecord | PaceRecord | EngineCallRecord;
 
 // Writes records to one file. The file is created (with its folder) on first write.
 export class TraceWriter {

@@ -44,7 +44,8 @@ python3 scripts/results.py && python3 scripts/failures.py
 |---|---|---|
 | A | Pi pinned to the strongest model in the pool (Gemini 3.5 Flash-Lite, strong tier), Pi's default effort | `-m google/gemini-3.5-flash-lite`, `--extension src/pacer.ts` |
 | B | Pi pinned to the cheapest model (Nemotron 3.5 Lightning, cheap tier), Pi's default effort | `-m nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`, `--extension src/pacer.ts` |
-| Best | Pi with this plugin, engine 1 ("watch the run") | `-m copperline/route`, `--extension src/index.ts` |
+| Best | Pi with this plugin, engine 1 ("watch the run", no LLM) | `-m copperline/route`, `--extension src/index.ts` |
+| best-ai (comparison) | The same router with engine 2, the AI engine | as Best, plus `COPPERLINE_ENGINE=ai` (`dev/harbor-run.sh best-ai …`) |
 
 All three load the pacer (`src/pacer.ts`), which only waits before a request so free-tier per-minute limits are not crossed, and records each call's reported tokens and latency the same way. Without it, Gemini's "billing" 429 (which Pi 1.8.0 never retries) would end A's tasks and the comparison would measure rate limits, not routing.
 
@@ -78,7 +79,7 @@ npm test
 |---|---|
 | `src/index.ts` | The Pi plugin: virtual model `copperline/route`, the helper tool, `/route`, the receipt |
 | `src/router.ts`, `src/policy.ts` | The router (clues → engine → policy → estimates → trace) and the policy rules |
-| `src/engines/` | Engine 1 (`rules-engine.ts`, watches the run) and engine 2 (`task-reader-engine.ts`, reads the task first) |
+| `src/engines/` | Engine 1 (`rules-engine.ts`, watches the run, no LLM), engine 2 (`ai-engine.ts`, asks a small hosted model) and its rules-only fallback (`task-reader-engine.ts`, reads the task first) |
 | `src/switch-cost.ts`, `src/signals.ts`, `src/helpers.ts`, `src/pacer.ts`, `src/trace.ts`, `src/receipt.ts` | Switch-cost model, clue collector, helper launcher, pacer, trace records, receipt |
 | `policy.yaml`, `POLICY.md` | The routing rules, and the same rules in plain words |
 | `models.yaml`, `pacing.yaml` | The model pool (tiers, prices, cache lifetimes, effort fields) and free-tier limits |

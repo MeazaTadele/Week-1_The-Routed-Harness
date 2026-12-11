@@ -84,9 +84,9 @@ See `docs/RESEARCH.md` for the full list with file paths. Most important: Pi dro
 
 ## 9. Where we are and what is next (updated 10 Dec, 09:20 UTC)
 
-**Built and tested (106 unit tests pass; real Pi 1.8.0 in Docker; Harbor 0.28.0 practice runs):**
-- The plugin (`src/index.ts`): virtual model `copperline/route`, router (`src/router.ts`), policy 0.5.0, engine 1 and engine 2, helper tool (fresh Pi process with a written spec), `/route` on/off, receipt, pacer for free-tier limits, trace records (decision, usage, helper, pace, compaction, task_end).
-- The Harbor agent (`harbor_agent/copperline_pi.py`) and run script (`dev/harbor-run.sh`) for A, B and Best.
+**Built and tested (117 unit tests pass; real Pi 1.8.0 in Docker; Harbor 0.28.0 practice runs):**
+- The plugin (`src/index.ts`): virtual model `copperline/route`, router (`src/router.ts`), policy 0.5.0, engine 1 (rules, no LLM, default for Best) and engine 2 (AI: Nemotron 3.5 Lightning as a hosted decision model, with the rules-only task reader as fallback; added 11 Dec on the instructor's direction), helper tool (fresh Pi process with a written spec), `/route` on/off, receipt, pacer for free-tier limits, trace records (decision, usage, engine_call, helper, pace, compaction, task_end).
+- The Harbor agent (`harbor_agent/copperline_pi.py`) and run script (`dev/harbor-run.sh`) for A, B, Best and best-ai (the router with engine 2, a comparison).
 - Scripts: `scripts/collect.py` (run files into `runs/` and `traces/`, plus joined per-decision files with the outcome), `scripts/results.py` (RESULTS.md, ESTIMATES.md, generated numbers in MEMO and CLAIMS), `scripts/failures.py` (FAILURES.md and the Brier score).
 - Docs: README, POLICY (0.5.0), DESIGN, CLAIMS and MEMO frames.
 - Practice runs on one tuning task: `observations/practice-runs/` (no configuration solved it; the lead never used a helper).
@@ -103,7 +103,7 @@ See `docs/RESEARCH.md` for the full list with file paths. Most important: Pi dro
 - Model pool: **decided 8 Dec** (no credits will come; free tiers only): strong Nemotron 3 Ultra, middle Nemotron 3.5 Super, cheap Nemotron 3.5 Lightning (all NVIDIA free API), plus Gemini 3.5 Flash-Lite (Google) in a small role; prices from OpenRouter's list. See `DECISIONS.md`. Still open: filling `models.yaml` (cache-write price, NVIDIA cache lifetime and capability scores have no source yet).
 - **Pinned (9 Dec): interim attempt 2.** Deadline extended to 10 Dec; attempt 1 graded 60; attempt 2 paused mid-way (see `DECISIONS.md`, "Interim attempt 2 paused").
 - **Model pool decided (Meaza, 10 Dec):** Option 1. Tutors confirmed "provider" means the model's maker. B/cheap = Nemotron 3.5 Lightning, middle = Nemotron 3 Ultra, A/strong = Gemini 3.5 Flash-Lite; all three ran a tool call inside Pi. In `models.yaml`. Open: effort steps are a no-op on NVIDIA (DECISIONS.md, 10 Dec).
-- Engine 2 (Jev, trained model, or second rules engine).
+- Engine 2: **decided 11 Dec** (instructor: make it AI). AI engine on Nemotron 3.5 Lightning; details chosen by Claude on Meaza's delegation (`DECISIONS.md`, 11 Dec). Effort control (NVIDIA thinking cap) confirmed by the instructor 11 Dec.
 - Decided 8 Dec: start on cheap, clue table, engine 1 limits, step-up and step-down rules (`DECISIONS.md`). Still open: cost ceiling and what happens when it is reached; latency target; effort per tier; trace record fields and timing; the step-3 details Claude proposed (`DECISIONS.md`).
 - Housekeeping (asked 8 Dec, not answered): remove the non-deliverable docs already pushed (`docs/BUILD_PLAN.md`, `docs/REQUIREMENTS.md`, `docs/RESEARCH.md`, `docs/research/`) and keep plans in an artifact? Keep `DECISIONS.md` in the repo?
 - Interim scenarios: drafted 9 Dec (see above); the earlier ideas list is kept for reference (ideas: warm-session switch multiplies cost; router flip-flops; sub-task spec misses context; injected ticket text pushes toward a cheaper model; compaction silently resets the cache; model switch takes effect a call late; reported usage does not match the price sheet). Added 8 Dec from the package research (`docs/RESEARCH.md`), not chosen: Pi's default cache warming keeps a cache warm and adds cost nobody tracks (P10); Harbor installs a newer Pi than the pinned one because no version was passed (H1).

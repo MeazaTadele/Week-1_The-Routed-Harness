@@ -105,7 +105,31 @@ export class Router {
   // Decide the step for the next model call. newText = everything added to the
   // conversation since the last call (tool results, user text), for the estimate.
   // taskText = the written task (lead: the user's request; helper: its spec).
+  // Engines that need slow work before a decision (engine 2 asks an LLM) do it here;
+  // the plugin awaits this just before decideNext. Engines without prepare() skip it.
+  async prepareEngine(taskText: string | null): Promise<void> {
+    if (!this.engine.prepare) return;
+    this.settlePending();
+    const current = this.current ?? (this.role.kind === "lead" ? startStep(this.policy) : this.role.start);
+    await this.engine.prepare({ ladder: ladder(this.policy), current, clues: this.clues.snapshot(), task: taskText });
+  }
+
   decideNext(newText: string, taskText: string | null): Choice & { stuck: boolean } {
+    this.settlePending();
+    const clues = this.clues.snapshot();
+    const time = new Date(this.now()).toISOString();
+    this.call += 1;
+
+    const previous = this.current;
+    const shape = {
+      prefixTokens: this.lastPrefixTokens,
+      newTokens: roughTokens(newText),
+      outputTokens: this.call > 1 ? Math.round(this.outputTokensSoFar / (this.call - 1)) : 500,
+    };
+    return this.decideFrom(previous, clues, shape, time, taskText);
+  }
+
+  private settlePending(): void {
     if (this.callPending) {
       this.clues.modelCallFinished();
       this.callPending = false;
@@ -117,16 +141,9 @@ export class Router {
       this.clues.compacted();
       this.compactedPending = false;
     }
-    const clues = this.clues.snapshot();
-    const time = new Date(this.now()).toISOString();
-    this.call += 1;
+  }
 
-    const previous = this.current;
-    const shape = {
-      prefixTokens: this.lastPrefixTokens,
-      newTokens: roughTokens(newText),
-      outputTokens: this.call > 1 ? Math.round(this.outputTokensSoFar / (this.call - 1)) : 500,
-    };
+  private decideFrom(previous: Step | null, clues: ReturnType<ClueCollector["snapshot"]>, shape: { prefixTokens: number; newTokens: number; outputTokens: number }, time: string, taskText: string | null): Choice & { stuck: boolean } {
     let rule: string;
     let chosen: Step;
     let estimate: SwitchEstimate | null = null;

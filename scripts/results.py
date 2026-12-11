@@ -19,7 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT  # where runs/ and traces/ are read from (--data for practice runs)
 ID = re.compile(r"\b[A-Za-z0-9_.-]+__[A-Za-z0-9_.-]+-\d+\b")
-CONFIGS = [("A", "A: strongest model pinned"), ("B", "B: cheapest model pinned"), ("best", "Best: the router")]
+CONFIGS = [("A", "A: strongest model pinned"), ("B", "B: cheapest model pinned"), ("best", "Best: the router (engine 1, rules)"),
+           ("best-ai", "Router with engine 2 (AI), compared only")]
 
 def load_yaml(path):
     import subprocess
@@ -54,7 +55,7 @@ def trace_records(config, task, trial):
 def summarise(config, ids, prices):
     s = {"tasks": 0, "missing": [], "passed": 0, "errors_infra": 0, "cost": 0.0, "uncached": 0, "cached": 0, "cache_write": 0,
          "output": 0, "calls": 0, "failed_calls": 0, "latencies": [], "walls": [], "switches": 0, "helpers": 0,
-         "pace_ms": 0, "no_trace": [], "extra": 0, "unpriced": set(), "plugin_loaded": 0}
+         "pace_ms": 0, "engine_calls": 0, "engine_cost": 0.0, "no_trace": [], "extra": 0, "unpriced": set(), "plugin_loaded": 0}
     for task in ids:
         found, extra = latest_trial(config, task)
         s["extra"] += extra
@@ -98,6 +99,20 @@ def summarise(config, ids, prices):
                 s["switches"] += 1
             elif k == "helper" and x.get("event") == "start":
                 s["helpers"] += 1
+            elif k == "engine_call":
+                # Engine 2's own calls to its decision model: counted in tokens and cost,
+                # and shown apart, so the router's overhead is visible.
+                s["engine_calls"] += 1
+                u = x["usage"]
+                s["uncached"] += u["inputTokens"]; s["cached"] += u["cacheReadTokens"]
+                s["cache_write"] += u["cacheWriteTokens"]; s["output"] += u["outputTokens"]
+                p = prices.get(x["model"])
+                if p is None:
+                    s["unpriced"].add(x["model"])
+                else:
+                    c = (u["inputTokens"] * p["input"] + u["cacheReadTokens"] * p["cache_read"]
+                         + u["cacheWriteTokens"] * p["cache_write"] + u["outputTokens"] * p["output"]) / 1e6
+                    s["cost"] += c; s["engine_cost"] += c
             elif k == "pace":
                 s["pace_ms"] += x["waitedMs"]
     return s
@@ -115,6 +130,8 @@ def table(ids, prices):
     for key, name in CONFIGS:
         s = summarise(key, ids, prices)
         sums[key] = s
+        if key == "best-ai" and s["tasks"] == 0:
+            continue  # the AI engine is an extra comparison: no row until it has been run
         inp = s["uncached"] + s["cached"]
         rows.append([
             name, fmt(s["tasks"]), fmt(s["passed"]),
@@ -125,13 +142,14 @@ def table(ids, prices):
             f"{s['calls']:,} ({s['failed_calls']:,})",
             fmt(statistics.median(s["latencies"]) if s["latencies"] else None, 1),
             fmt(statistics.median(s["walls"]) if s["walls"] else None, 0),
-            fmt(s["switches"]) if key == "best" else "n/a", fmt(s["helpers"]) if key == "best" else "n/a",
+            fmt(s["switches"]) if key.startswith("best") else "n/a", fmt(s["helpers"]) if key.startswith("best") else "n/a",
             fmt(s["pace_ms"] / 1000, 0),
         ])
         if s["missing"]: notes.append(f"{name}: no run for {len(s['missing'])} task(s): {', '.join(s['missing'])}")
         if s["no_trace"]: notes.append(f"{name}: no trace for {', '.join(s['no_trace'])} (tokens and latency missing for those)")
         if s["errors_infra"]: notes.append(f"{name}: {s['errors_infra']} trial(s) ended with a Harbor exception (counted as not passed)")
         if s["extra"]: notes.append(f"{name}: {s['extra']} extra trial(s) ignored (the most recent trial per task is used)")
+        if s["engine_calls"]: notes.append(f"{name}: includes {s['engine_calls']:,} call(s) by the AI engine to its decision model, costing ${s['engine_cost']:.4f} of the total")
         if s["unpriced"]: notes.append(f"{name}: calls to models without a price in models.yaml: {', '.join(sorted(s['unpriced']))}")
     out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     out += ["| " + " | ".join(r) + " |" for r in rows]

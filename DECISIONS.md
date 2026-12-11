@@ -606,3 +606,23 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
 - **Parrot's feedback (shared by Meaza):** the causal story and the decoy were right, but the answer did not say what a production responder would observe differently from the simulation, i.e. a concrete simplification in how the simulated world behaves.
 - **Why it happened:** the preparation (by Claude) covered the trace, the decoy and the probability, but not "where the simulation stops matching production". The simplifications were written down in `KNOWN_GAPS.md` and `interim/SOURCES.md`, but they were not practised as interview answers.
 - **What to prepare next time:** for each scenario, two or three concrete differences between the world and production (what is simplified, what a real responder would see instead, where to find it in our files).
+
+## Input · 11 Dec 2026 · Instructor on effort control and engine 2
+
+- Meaza reported (11 Dec): the instructor said **yes to the effort control** (NVIDIA: low = `nvext.max_thinking_tokens: 2000`, high = no cap; Gemini: Pi's thinking levels) and asked that **engine 2 be an AI engine**.
+- The earlier engine 2 (rules-only "read the task first") is kept as engine 2's fallback and stays selectable (`COPPERLINE_ENGINE=task-reader`).
+
+## Decided (Claude, on Meaza's delegation: "for decions make the best descions yourself") · 11 Dec 2026 · How engine 2 (AI) works
+
+- **Model: Nemotron 3.5 Lightning on NVIDIA's API.** Why: the cheapest model in the pool, the highest free limit (about 40 requests a minute, separate from Gemini's 500 a day, which A and Best's lead already need), and it is priced in `models.yaml`, so its calls can be counted. Jev is not available to us; the brief allows "another hosted decision model … and say so".
+  - Rejected: Gemini as the decision model (it would eat the daily quota the runs need); Ultra (slower, dearer, no evidence it judges better).
+- **Thinking capped at 1,000 tokens, `max_tokens` 2,000, temperature 0, time-out 30 s.** Why: a decision should be quick; a lower cap with a lower `max_tokens` cut the answer off in a test (KNOWN_GAPS.md).
+- **When it asks:** at the first decision of a task or a helper's spec; again only when the run has changed and at least 5 calls passed; always after 20 calls. Why: one ask per call would add 7–11 s to every call and double the number of calls; these points are when the right tier is most likely to change.
+- **Fallback:** with no usable answer (no key, time-out, HTTP error, wrong format, unknown tier or effort) it keeps its last good answer, or uses the rules-only task reader. Why: a routing failure must never stop the task.
+- **Counted:** every ask is an `engine_call` trace record with reported tokens; cost goes into the receipt and `RESULTS.md` (shown apart). Why: the router's own overhead is part of whether routing pays.
+- **Separate instance for helper start steps** in the lead, so a helper's spec never replaces the lead's task inside the engine.
+- **Best keeps engine 1 (rules, no LLM) as default.** Why: deterministic, replayable, no extra calls or latency, and no evidence yet that the AI engine routes better. The AI engine is run as a comparison (`best-ai`), which `results.py` shows as its own row when runs exist. To be revisited only with evidence from non-held-out runs.
+
+## Challenge · 11 Dec 2026 · Node's fetch ignored the cloud proxy
+
+- The first live test of engine 2 in the cloud session failed with HTTP 401: Node's built-in `fetch` does not use `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1`, so the proxy never added the key. With it set (as `dev/harbor-test/cloud-proxy.compose.yaml` already does for Harbor), 3 of 3 live asks answered. Only affects the cloud session; on a laptop the key comes from `dev/.env`.

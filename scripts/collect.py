@@ -23,8 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 def main(job_dir: str, config: str, into: Path = ROOT) -> None:
-    if config not in ("A", "B", "best"):
-        sys.exit("config must be A, B or best")
+    if config not in ("A", "B", "best", "best-ai"):
+        sys.exit("config must be A, B, best or best-ai")
     n = 0
     for res in sorted(Path(job_dir).glob("**/result.json")):
         r = json.loads(res.read_text())

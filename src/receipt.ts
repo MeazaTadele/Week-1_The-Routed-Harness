@@ -6,7 +6,7 @@
 // provider reported) and the prices in models.yaml. Nothing is typed by hand.
 
 import type { ModelPrices } from "./switch-cost.ts";
-import type { ReportedUsage, TraceRecord, UsageRecord } from "./trace.ts";
+import type { EngineCallRecord, ReportedUsage, TraceRecord, UsageRecord } from "./trace.ts";
 
 const PER_TOKEN = 1 / 1_000_000;
 
@@ -19,6 +19,8 @@ export type Receipt = {
   cacheHitRate: number | null; // cache reads / all input tokens; null when there was no input
   pinnedToAEstimateUsd: number; // ESTIMATE: the same tokens priced at A's model
   missingPrices: string[]; // models with no price in models.yaml (their calls count as $0)
+  engineCalls: number; // calls the AI engine made to its decision model (included in tokens and cost)
+  engineCostUsd: number; // their share of costUsd
 };
 
 export function usageCostUsd(prices: ModelPrices, u: ReportedUsage): number {
@@ -39,6 +41,7 @@ export function makeReceipt(
   pricesOfA: ModelPrices,
 ): Receipt {
   const usage = records.filter((r): r is UsageRecord => r.kind === "usage" && r.task === task);
+  const engineCalls = records.filter((r): r is EngineCallRecord => r.kind === "engine_call" && r.task === task);
   const tokens: ReportedUsage = { inputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0 };
   const modelMix: Record<string, number> = {};
   const missing = new Set<string>();
@@ -54,6 +57,20 @@ export function makeReceipt(
     if (prices) costUsd += usageCostUsd(prices, r.usage);
     else missing.add(key);
   }
+  const agentTokens = { ...tokens }; // the agent's own calls only (A would make no engine calls)
+  // The AI engine's own calls are part of what the router costs.
+  let engineCostUsd = 0;
+  for (const r of engineCalls) {
+    const key = `${r.provider}/${r.model}`;
+    tokens.inputTokens += r.usage.inputTokens;
+    tokens.cacheReadTokens += r.usage.cacheReadTokens;
+    tokens.cacheWriteTokens += r.usage.cacheWriteTokens;
+    tokens.outputTokens += r.usage.outputTokens;
+    const prices = pricesOf(key);
+    if (prices) engineCostUsd += usageCostUsd(prices, r.usage);
+    else missing.add(key);
+  }
+  costUsd += engineCostUsd;
   const allInput = tokens.inputTokens + tokens.cacheReadTokens + tokens.cacheWriteTokens;
   return {
     task,
@@ -65,8 +82,10 @@ export function makeReceipt(
     // Simplification (an estimate, and labelled so): A would have made its own
     // calls with its own token counts and cache pattern. We only re-price the
     // tokens this run actually used.
-    pinnedToAEstimateUsd: usageCostUsd(pricesOfA, tokens),
+    pinnedToAEstimateUsd: usageCostUsd(pricesOfA, agentTokens),
     missingPrices: [...missing].sort(),
+    engineCalls: engineCalls.length,
+    engineCostUsd,
   };
 }
 
@@ -82,6 +101,7 @@ export function formatReceipt(r: Receipt): string {
     `  Cache hit rate: ${hit}`,
     `  Staying pinned to A's model (ESTIMATE, same tokens re-priced): $${r.pinnedToAEstimateUsd.toFixed(4)}`,
   ];
+  if (r.engineCalls) lines.push(`  Of which the AI engine's own decision calls: ${r.engineCalls} call${r.engineCalls === 1 ? "" : "s"}, $${r.engineCostUsd.toFixed(4)}`);
   if (r.missingPrices.length) lines.push(`  No price known for: ${r.missingPrices.join(", ")} (counted as $0)`);
   return lines.join("\n");
 }

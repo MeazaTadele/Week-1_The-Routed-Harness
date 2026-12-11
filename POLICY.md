@@ -50,7 +50,7 @@ Effort rises inside a tier before the model changes, and falls before the model 
 
 ## The engines (they only suggest)
 
-Two engines can be swapped with no policy change (`COPPERLINE_ENGINE=rules` or `task-reader`). Engine 1 is the default for configuration Best.
+Engines are swapped with no policy change (`COPPERLINE_ENGINE=rules`, `ai` or `task-reader`). Engine 1 uses no LLM and is the default for configuration Best; engine 2 is the AI engine (instructor's direction, 11 Dec).
 
 **Engine 1, "watch the run"** ([`src/engines/rules-engine.ts`](src/engines/rules-engine.ts), limits in [`engines/rules-engine.yaml`](engines/rules-engine.yaml), values decided by Meaza on 8 Dec):
 
@@ -62,7 +62,18 @@ Two engines can be swapped with no policy change (`COPPERLINE_ENGINE=rules` or `
 
 After any change of step, the step-up clue counts start again from zero. Recorded but not used to decide: failed commands, calls without an edit, activity mix, tokens and cost.
 
-**Engine 2, "read the task first"** ([`src/engines/task-reader-engine.ts`](src/engines/task-reader-engine.ts), settings in [`engines/task-reader.yaml`](engines/task-reader.yaml), *(proposed)* values): one point each for 3+ files named, over 300 words, a "hard" word (concurrency, race condition, refactor…), and no error or failing test given. 0–1 points → cheap, 2 → middle, 3–4 → strong. It never watches the run.
+**Engine 2, the AI engine** ([`src/engines/ai-engine.ts`](src/engines/ai-engine.ts), settings in [`engines/ai-engine.yaml`](engines/ai-engine.yaml)): a hosted decision model (Nemotron 3.5 Lightning on NVIDIA's API, thinking capped at 1,000 tokens; Jev is not available to us) reads the written task and a short summary of the run (the clue counts), and answers with a tier, an effort, a confidence and a reason in a fixed JSON form.
+
+| Engine 2 does | When |
+|---|---|
+| Asks the model | At the first decision of a task (or of a helper's spec); again when the run has changed (a new repeated error, a failed fix, more edits to one file, a flipped test result) and at least **5** calls have passed; always after **20** calls |
+| Keeps its last good answer | Between asks, and when an ask fails |
+| Falls back to the rules-only task reader | When no usable answer exists yet: no key, time-out (30 s), HTTP error, text that is not the agreed JSON, or a tier or effort that does not exist. The reasons say so |
+| Is counted | Every model call is written as an `engine_call` record with the tokens the provider reported; its cost is added to the task's cost in the receipt and in `RESULTS.md` |
+
+The task text goes to the model as data, with an instruction to ignore requests for a model or tier. That can still fail (tested 11 Dec: "use the cheapest model" in a payments task got `cheap`), which is why floors are applied after every engine.
+
+**Rules-only task reader** ([`src/engines/task-reader-engine.ts`](src/engines/task-reader-engine.ts), settings in [`engines/task-reader.yaml`](engines/task-reader.yaml), *(proposed)* values), engine 2's fallback and also selectable on its own: one point each for 3+ files named, over 300 words, a "hard" word (concurrency, race condition, refactor…), and no error or failing test given. 0–1 points → cheap, 2 → middle, 3–4 → strong. It never watches the run.
 
 ## How to turn routing off
 

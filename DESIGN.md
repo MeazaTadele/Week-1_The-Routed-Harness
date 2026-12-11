@@ -14,10 +14,11 @@ Pi asks the plugin before **every** model call which real model and effort to us
 
 The engine only suggests. `decide()` never receives the task text, so nothing written in a task can lower a floor.
 
-## The two engines (same interface, swapped by `COPPERLINE_ENGINE`, no policy change)
+## The engines (same interface, swapped by `COPPERLINE_ENGINE`, no policy change)
 
 - **Engine 1, "watch the run"** [`src/engines/rules-engine.ts`]: one step up when the same error is seen twice, tests still fail after 2 fix attempts, or one file is edited 3 times; one step down after a passing test and 3 calm calls. It never reads the task. Default for configuration Best.
-- **Engine 2, "read the task first"** [`src/engines/task-reader-engine.ts`]: scores the written task (3+ files named, over 300 words, a hard word, no error given) and suggests a starting tier. It never watches the run.
+- **Engine 2, the AI engine** [`src/engines/ai-engine.ts`]: a hosted decision model (Nemotron 3.5 Lightning, thinking capped) reads the task and the clue counts and answers in JSON. It is asked at the start, then only when the run changed (after 5+ calls) or after 20 calls, so it adds a few calls per task, not one per call. The plugin awaits it before a decision (Pi awaits the virtual model's `route()`); `suggest()` stays synchronous. Its calls are traced (`engine_call`) and counted in cost. With no usable answer it falls back to the rules-only task reader [`src/engines/task-reader-engine.ts`] (3+ files named, over 300 words, a hard word, no error given).
+- **Why engine 1 stays the default for Best:** it is deterministic and replayable from the trace, adds no calls and no latency, and there is no evidence yet that the AI engine routes better. `best-ai` runs are a comparison (`dev/harbor-run.sh best-ai`).
 
 The comparison they allow: decide up front from the wording, or decide from what happens.
 
@@ -62,6 +63,7 @@ Gemini's free tier answers a crossed per-minute limit with a 429 that mentions "
 ## Where this design stops holding
 
 - Floors see files only through Pi's read and edit tools: a `payments/` file reached through the shell is not seen.
-- Engine 2 judges by wording; a task can be worded to look easy (floors still apply).
+- Engine 2 judges by wording; a task can be worded to look easy or ask for a cheap model, and the model can follow it (seen 11 Dec). Floors still apply, but non-floor work can be routed lower than it should.
+- Engine 2 is an LLM: the same input can get a different answer on another day (temperature 0 reduces, does not remove, this), and each ask adds about 7–11 s (measured 11 Dec, 3 calls).
 - The pacer does not see other containers, and does not pace Gemini's 500 requests a day.
 - Engine confidence is not used by the policy.
