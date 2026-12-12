@@ -393,8 +393,9 @@ def main():
         "Cost is at list prices from `models.yaml` (we pay $0 on free tiers). Pass = the task's own tests pass in Harbor's verifier. "
         "Tokens and latency come from the usage the provider reported, recorded per call in the trace (the router in Best; the pacer's recorder in A and B). "
         "Best's figures include its helpers. The cost split shows each configuration's total cost by kind of token, and in brackets the same divided by the tasks passed. "
-        "Latency caveat: in these held-out runs the router (Best and the AI-engine row) timed each call from its routing decision, so its latency includes pacer waits and Pi's retry back-offs; "
-        "A and B time from the moment the request is sent. Best's median latency is therefore not comparable with A's and B's. The code was fixed on 11 Dec after the runs (KNOWN_GAPS.md); the runs were not repeated.",
+        "Latency: every configuration times each model call from the moment the request is sent to the provider (A and B in the pacer's recorder, Best in the router since 11 Dec, `Router.requestSent`). "
+        "Best was run again on 12 Dec with that code and with no tool or prompt lines added to the lead; its first runs of 11 Dec are kept in `observations/superseded-best-2026-12-11/` and not used here. "
+        "The AI-engine comparison row is from 11 Dec, before the fix, so its latency includes pacer waits and is not comparable.",
         "",
         t,
         "",

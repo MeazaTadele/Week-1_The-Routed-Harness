@@ -18,7 +18,7 @@ Then start Pi with the plugin and the router as the model (inside the container,
 ./dev/pi-sandbox.sh --extension /workspace/src/index.ts --model copperline/route
 ```
 
-Keys: `NVIDIA_API_KEY` and `GEMINI_API_KEY` in `dev/.env` (never committed). In a session: `/route` explains the last 3 decisions, `/route off` pins configuration A's model, `/route on` turns routing back on.
+Keys: `NVIDIA_API_KEY` and `GEMINI_API_KEY` in `dev/.env` (never committed). In a session: `/route` explains the last 3 decisions, `/route off` pins configuration A's model, `/route on` turns routing back on, and `/helper {"goal": "…", "files": ["…"], "known": "…", "done_when": "…"}` starts a sub-task in a fresh context.
 
 ## Run a configuration through Harbor
 
@@ -77,7 +77,7 @@ npm test
 
 | Path | What it holds |
 |---|---|
-| `src/index.ts` | The Pi plugin: virtual model `copperline/route`, the helper tool, `/route`, the receipt |
+| `src/index.ts` | The Pi plugin: virtual model `copperline/route`, the `/helper` command (sub-tasks), `/route`, the receipt |
 | `src/router.ts`, `src/policy.ts` | The router (clues → engine → policy → estimates → trace) and the policy rules |
 | `src/engines/` | Engine 1 (`rules-engine.ts`, watches the run, no LLM), engine 2 (`ai-engine.ts`, asks a small hosted model) and its rules-only fallback (`task-reader-engine.ts`, reads the task first) |
 | `src/switch-cost.ts`, `src/signals.ts`, `src/helpers.ts`, `src/pacer.ts`, `src/trace.ts`, `src/receipt.ts` | Switch-cost model, clue collector, helper launcher, pacer, trace records, receipt |

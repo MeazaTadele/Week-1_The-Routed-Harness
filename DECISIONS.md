@@ -674,3 +674,10 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
 
 - RESULTS.md now carries the estimate-versus-reported comparison and the "when a switch pays" table itself (the rubric looks for them in RESULTS, DESIGN or CLAIMS), and shows each cost split as total and per passed task.
 - DESIGN.md now says exactly what the plugin adds to the lead's request (the helper tool and its three guidance lines; the NVIDIA thinking-cap field) instead of "unchanged", names the code that prefers switching when the cache is cold, and its limits section is shortened to point at KNOWN_GAPS.md (two-page limit).
+
+## Decided (Meaza: "fix everything … and push it, also update main") · 12 Dec 2026 · Resubmission after the first final grade
+
+Grade of the first submission: switch economics 5, policy and engines 5, **context integrity 1**, **results integrity 3**, calibrated claims 5, explanation 5. The interview answers were not confirmed (each went over Parrot's 180-second budget), so they did not change the scores.
+
+- **Context integrity (1):** the grader found that the plugin changed the lead's tools and system prompt outside sub-tasks (the `helper` tool and its three delegation lines). Fix: the lead gets no added tool and no prompt lines; a sub-task starts with the `/helper` command and a JSON spec (`runSubTask`, `parseHelperSpec`), tested in `test/context-integrity.test.ts`. Cost of the fix: the lead can no longer start a sub-task by itself (KNOWN_GAPS.md). It started none in the first held-out runs either.
+- **Results integrity (3):** the grader found Best's latency measured differently from A and B, and code changed after the runs without a rerun. Fix: Best was run again on the five held-out tasks with the fixed code (commit `cc08511`, same models, policy values and engine). A and B do not use the plugin, so their runs stand. This is not tuning: nothing was changed to improve Best's results, and the rerun is the measurement the grader asked for. The first Best runs are kept in `observations/superseded-best-2026-12-11/`.
