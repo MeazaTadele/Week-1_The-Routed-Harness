@@ -26,7 +26,7 @@ The comparison they allow: decide up front from the wording, or decide from what
 
 | Level | When it decides | What context the work receives | What it costs |
 |---|---|---|---|
-| 1: between LLM calls (the lead) | Before every call of the lead conversation. Starts `strong:medium` (= configuration A); effort moves first; a model step down at most once, and only when it pays back within 3 calls | Pi's own conversation, unchanged. The plugin never edits it; on NVIDIA it adds one top-level request field (the thinking cap) that does not touch the messages | A model change makes the next call fully cold (the new model has no cache) and Pi drops earlier thinking from what it sends |
+| 1: between LLM calls (the lead) | Before every call of the lead conversation. Starts `strong:medium` (= configuration A); effort moves first; a model step down at most once, and only when it pays back within 3 calls | Pi's own conversation. The plugin never edits the messages. It changes the request in exactly two ways, both listed in `src/index.ts`: the lead's tool list gains the `helper` tool, and Pi's system prompt gains that tool's description and three lines saying what to delegate (the entry point to level 2; it is also why Best differs from A in more than routing, `KNOWN_GAPS.md`); on NVIDIA, `addRequestFields` (`before_provider_request`) adds one top-level field, the thinking cap, that does not touch messages, system prompt or tools | A model change makes the next call fully cold (the new model has no cache) and Pi drops earlier thinking from what it sends |
 | 2: sub-tasks with a written spec (helpers) | When the lead calls the `helper` tool. The engine suggests the start tier from the spec (from the bottom of the ladder; no opinion = cheap); floors apply to paths in the spec; a helper may raise effort inside its tier; if it needs more, it is stopped and restarted fresh one tier up (at most twice) | **Only** the spec the lead writes: goal, files, what is known, done-when (+ a note from a stuck attempt). This is the only place the plugin assembles context [`src/helpers.ts`] | A fresh process: no cache to lose, but the spec must be written well; the helper re-reads files the lead may already have read |
 
 Helpers run as separate Pi processes started with `COPPERLINE_ROLE=helper`, which does not register the helper tool, so helpers cannot start helpers.
@@ -37,12 +37,14 @@ Prices per model (input, cache read, cache write, output, cache lifetime) come f
 
 - **Warm or cold:** warm if the model was last used less than its cache lifetime ago **and** no compaction happened since.
 - **One call:** warm = prefix × cache read + new tokens × cache write + output × output price; cold = (prefix + new) × cache write + output × output price.
-- **Partial caching:** providers cache only part of a warm prefix (Gemini's implicit cache kept about three quarters in our first practice run). The stay estimate therefore prices the prefix with the share of input this model actually had cached on earlier warm calls of the same task (`cachedShareUsed` in the decision record); with no history, the whole prefix is assumed cached. Introduced after the first practice run, where the plain model predicted about half the reported cost (`observations/practice-runs/`).
+- **Partial caching:** providers cache only part of a warm prefix (Gemini's implicit cache kept about three quarters in our first practice run). The stay estimate therefore prices the prefix with the share of input this model actually had cached on earlier warm calls of the same task (`cachedShareUsed` in the decision record); with no history, the whole prefix is assumed cached.
 - **Stay** = one call on the current model (warm or cold); **switch** = one cold call on the target.
 - **Break-even** = extra cost of switching ÷ saving per later call (both warm), rounded up.
 - **Effort change on the same model:** on NVIDIA the cache survives (tested 10 Dec); on Gemini it is counted as lost.
 
-`ESTIMATES.md` checks these estimates against the usage the providers reported in the held-out runs, explains why the stay estimate runs high, and shows, with these formulas and the runs' own call sizes, when each switch pays.
+**When the cache is already cold, switching is preferred** by the same code, not a separate rule: `cacheIsWarm` (`src/switch-cost.ts`) counts the cache as cold after an idle gap longer than the model's cache lifetime or after a compaction (`cacheResetSinceLastCall`); a cold stay is priced as a full cache write, so `estimateSwitch` finds the step down pays at once and `decide` (`src/policy.ts`, `step_down_pays_back_within_calls`) takes it (tests: `test/decide.test.ts` "step down right after a compaction pays at once", `test/router.test.ts` "when the cache has gone cold the lead may hand down once"). A sub-task always starts fresh, so its start tier is chosen with no cache to lose.
+
+`RESULTS.md` (and `ESTIMATES.md`) checks these estimates against the usage the providers reported in the held-out runs, explains why the stay estimate runs high, and shows, with these formulas and the runs' own call sizes, when each switch pays.
 
 Simplifications (in `KNOWN_GAPS.md`): later calls are assumed to look like this one; the target is assumed fully cold; output length is the run's average so far; token counts of new text are estimated at 4 characters per token.
 
@@ -64,9 +66,10 @@ Gemini's free tier answers a crossed per-minute limit with a 429 that mentions "
 
 ## Where this design stops holding
 
+The full list, with effects, is in `KNOWN_GAPS.md`. The ones that matter most for this design:
+
 - Floors see files only through Pi's read and edit tools: a `payments/` file reached through the shell is not seen.
-- Engine 2 judges by wording; a task can be worded to look easy or ask for a cheap model, and the model can follow it (seen 11 Dec). Floors still apply, but non-floor work can be routed lower than it should.
-- Engine 2 is an LLM: the same input can get a different answer on another day (temperature 0 reduces, does not remove, this), and each ask adds about 7–11 s (measured 11 Dec, 3 calls).
-- The pacer does not see other containers, and does not pace Gemini's 500 requests a day.
-- **A switch back to Gemini can fail outright (found in the held-out runs).** Gemini requires a "thought signature" on earlier tool calls in the conversation; tool calls made by an NVIDIA model have none, so Gemini answers HTTP 400 and Pi does not retry. So a switch can lose more than the cache: it can lose the strong model for the rest of the task. Not fixed, to avoid tuning on held-out results. A fix for future work: after another provider's tool calls, never step up to a Gemini model (step up within NVIDIA instead), or ask Pi to drop provider-specific parts of the history before such a switch, and test it on non-held-out tasks.
-- Engine confidence is not used by the policy.
+- **A switch back to Gemini can fail outright (found in the held-out runs):** Gemini wants a "thought signature" on earlier tool calls, NVIDIA's have none, so it answers HTTP 400 and Pi does not retry. A switch can lose the strong model for the rest of the task. Not fixed, to avoid tuning on held-out results.
+- The lead's hand-down from Gemini to Ultra pays only at small prefixes (`RESULTS.md`, "When a switch pays").
+- Engine 2 is an LLM: it judges by wording and can answer differently on another day; each ask adds several seconds.
+- The pacer does not see other containers, and does not pace Gemini's daily quota.

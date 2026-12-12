@@ -669,3 +669,8 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
 
 - Lead tutor (11 Dec): a model with a higher free quota is acceptable for A; if full runs are not possible, capping calls and reporting runs that hit the quota as "quota-limited" in RESULTS.md and KNOWN_GAPS.md is acceptable.
 - What we did: A, B and Best ran in full with no quota-limited trial, so no call cap was added. The AI-engine comparison row had 3 trials ended by Gemini's daily quota; `scripts/results.py` now labels them "quota-limited" from the 429 in each trace, and KNOWN_GAPS.md says so.
+
+## Decided (Claude, under Meaza's delegation) · 12 Dec 2026 · Final rubric pass
+
+- RESULTS.md now carries the estimate-versus-reported comparison and the "when a switch pays" table itself (the rubric looks for them in RESULTS, DESIGN or CLAIMS), and shows each cost split as total and per passed task.
+- DESIGN.md now says exactly what the plugin adds to the lead's request (the helper tool and its three guidance lines; the NVIDIA thinking-cap field) instead of "unchanged", names the code that prefers switching when the cache is cold, and its limits section is shortened to point at KNOWN_GAPS.md (two-page limit).

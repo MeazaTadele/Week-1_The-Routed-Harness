@@ -156,7 +156,7 @@ def table(ids, prices):
     sums = {}
     notes = []
     head = ["Configuration", "Passed / tasks", "Pass rate", "Cost at list prices ($)", "Cost per passed task ($)",
-            "Cost split: uncached input ($)", "cached input ($)", "cache writes ($)", "output ($)",
+            "Cost split, total (per passed task): uncached input ($)", "cached input ($)", "cache writes ($)", "output ($)",
             "Uncached input tokens", "Cached input tokens", "Output tokens", "Cache hit rate", "Model calls (failed)",
             "Median latency per LLM call (s)", "Median wall time per task (s)", "Switches: step changes (of which model)",
             "Helpers started", "Pacer waits (s)"]
@@ -169,7 +169,7 @@ def table(ids, prices):
         return [
             name, f"{s['passed']} / {s['tasks']}", fmt(s["passed"] / s["tasks"] if s["tasks"] else None, 3),
             fmt(s["cost"], 4), per_passed(s["cost"], s),
-            fmt(s["cost_uncached"], 4), fmt(s["cost_cached"], 4), fmt(s["cost_cache_write"], 4), fmt(s["cost_output"], 4),
+            *(f"{fmt(s[k], 4)} ({fmt(s[k] / s['passed'], 4) if s['passed'] else 'n/a'})" for k in ("cost_uncached", "cost_cached", "cost_cache_write", "cost_output")),
             fmt(s["uncached"]), fmt(s["cached"]), fmt(s["output"]),
             fmt(s["cached"] / inp if inp else None, 3),
             f"{s['calls']:,} ({s['failed_calls']:,})",
@@ -392,7 +392,7 @@ def main():
         "",
         "Cost is at list prices from `models.yaml` (we pay $0 on free tiers). Pass = the task's own tests pass in Harbor's verifier. "
         "Tokens and latency come from the usage the provider reported, recorded per call in the trace (the router in Best; the pacer's recorder in A and B). "
-        "Best's figures include its helpers. The cost split shows each configuration's total cost by kind of token. "
+        "Best's figures include its helpers. The cost split shows each configuration's total cost by kind of token, and in brackets the same divided by the tasks passed. "
         "Latency caveat: in these held-out runs the router (Best and the AI-engine row) timed each call from its routing decision, so its latency includes pacer waits and Pi's retry back-offs; "
         "A and B time from the moment the request is sent. Best's median latency is therefore not comparable with A's and B's. The code was fixed on 11 Dec after the runs (KNOWN_GAPS.md); the runs were not repeated.",
         "",
@@ -401,6 +401,11 @@ def main():
     ]
     if notes:
         text += ["Notes:", ""] + [f"- {n}" for n in notes] + [""]
+    est_rows = estimate_check(ids, prices_by_model())
+    text += ["## Switch-cost estimates against the usage the provider reported (Best)", "",
+             "For each Best call: the cost the router predicted before it (stay estimate if it stayed, switch estimate if it changed step) "
+             "against the cost of the tokens the provider reported for that same call, both at `models.yaml` list prices. Also in `ESTIMATES.md`.", "",
+             *estimate_text(est_rows), *break_even_text(est_rows), ""]
     out.write_text("\n".join(text))
     print(f"wrote {out}")
     est = out.with_name("ESTIMATES.md" if out.name == "RESULTS.md" else out.stem + "-estimates.md")
@@ -409,7 +414,7 @@ def main():
         f"Computed by `scripts/results.py` from the joined decision files (`*.decisions.jsonl`) on {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} UTC, same task ids as `{out.name}`. "
         "For each call: the cost the router predicted before it (stay estimate if it stayed, switch estimate if it changed step) against the cost of the tokens the provider reported for that call, both at `models.yaml` list prices. "
         "The last column counts calls the router thought warm where the provider reported no cached tokens (a cache the model did not actually keep).", "",
-        *estimate_text(est_rows := estimate_check(ids, prices_by_model())), *break_even_text(est_rows), ""]))
+        *estimate_text(est_rows), *break_even_text(est_rows), ""]))
     print(f"wrote {est}")
     if out.name == "RESULTS.md":
         h = headline(sums)
