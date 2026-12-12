@@ -14,7 +14,6 @@
 // - a receipt at the end of each task.
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { Type } from "typebox";
 import { readFileSync, writeFileSync, mkdirSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,7 +27,7 @@ import { TraceWriter, parseTrace, type TraceRecord } from "./trace.ts";
 import { explainLatest } from "./route-explain.ts";
 import { makeReceipt, formatReceipt } from "./receipt.ts";
 import { ClueCollector } from "./signals.ts";
-import { runHelper, specText, specPaths, STUCK_MARKER, type HelperSpec } from "./helpers.ts";
+import { runHelper, specText, specPaths, parseHelperSpec, STUCK_MARKER, type HelperSpec } from "./helpers.ts";
 import { registerPacer, loadPacing, pace } from "./pacer.ts";
 import { createAiEngine, loadAiEngineConfig, type EngineCallReport } from "./engines/ai-engine.ts";
 
@@ -233,73 +232,71 @@ export default function (pi: ExtensionAPI) {
     },
   });
 
-  // The helper tool (lead only).
+  // Level 2: a sub-task in a fresh context, started from a written spec.
+  // Since 12 Dec the plugin does NOT add a tool or prompt lines to the lead: the lead's
+  // tools, system prompt and messages stay exactly Pi's (context integrity). A sub-task is
+  // started with the `/helper` command and a JSON spec; its answer is shown to the user,
+  // who decides what to pass on. Before 12 Dec this was a `helper` tool with delegation
+  // guidance in the lead's system prompt (DECISIONS.md, KNOWN_GAPS.md).
+  async function runSubTask(params: HelperSpec, signal: AbortSignal | undefined, cwd: string): Promise<string> {
+    helperCount += 1;
+    const id = `h${helperCount}`;
+    const emptyClues = new ClueCollector().snapshot();
+    const firstSpec = specText(params, null);
+    // The engine is asked from the bottom of the ladder: helpers start low unless the
+    // engine reads a reason in the spec to start higher (engine 1 watches the run,
+    // so with no run yet it keeps the lowest step).
+    const startInput = { ladder: ladder(policy), current: ladder(policy)[0], clues: emptyClues, task: firstSpec };
+    await helperStartEngine.prepare?.(startInput);
+    const suggestion = helperStartEngine.suggest(startInput);
+    let step: Step & { rule: string } = helperStartStep(policy, suggestion, specPaths(params), router.overCostCeiling);
+    let note: string | null = null;
+    for (let attempt = 1; ; attempt++) {
+      const spec = specText(params, note);
+      trace.write({ kind: "helper", task, agent: router.agent, time: new Date().toISOString(), helper: id, attempt, event: "start", step: { tier: step.tier, effort: step.effort }, rule: step.rule, spec, specTokensEstimate: roughTokens(spec) });
+      const r = await runHelper({
+        piCli: process.argv[1],
+        extension: ENTRY,
+        spec,
+        cwd,
+        timeoutMs: 20 * 60 * 1000,
+        signal,
+        env: {
+          COPPERLINE_ROLE: "helper",
+          COPPERLINE_HELPER_ID: `${id}.${attempt}`,
+          COPPERLINE_HELPER_STEP: `${step.tier}:${step.effort}`,
+          COPPERLINE_TASK_ID: task,
+          COPPERLINE_TRACE_DIR: traceDir,
+          COPPERLINE_ENGINE: engineName,
+          COPPERLINE_HOME: ROOT,
+        },
+      });
+      if (!r.stuck) {
+        trace.write({ kind: "helper", task, agent: router.agent, time: new Date().toISOString(), helper: id, attempt, event: r.failed ? "failed" : "done", step: { tier: step.tier, effort: step.effort }, rule: step.rule, note: r.error ?? undefined });
+        const text = r.failed ? `The helper failed (${r.error ?? `exit code ${r.exitCode}`}). Its last words: ${r.output || "(none)"}` : r.output || "(the helper gave no answer)";
+        return text;
+      }
+      trace.write({ kind: "helper", task, agent: router.agent, time: new Date().toISOString(), helper: id, attempt, event: "stuck", step: { tier: step.tier, effort: step.effort }, rule: step.rule, note: r.error ?? undefined });
+      const next = helperRestartStep(policy, step.tier, attempt - 1, router.overCostCeiling);
+      if (!next) {
+        return `The helper got stuck ${attempt} time(s) and was not restarted again. Its last words: ${r.output || "(none)"}`;
+      }
+      note = `the attempt on the ${step.tier} tier was stopped as stuck${r.output ? `; its last words: ${r.output.slice(0, 500)}` : ""}`;
+      step = { ...next, rule: "helper-restart:one-tier-up" };
+    }
+  }
+
   if (!isHelper) {
-    pi.registerTool({
-      name: "helper",
-      label: "Helper",
-      description:
-        "Hand one well-defined piece of work (for example: find where a function is used, summarise a test file, try a fix in one file) to a helper with a fresh context. The helper sees only the spec you write, not this conversation.",
-      promptSnippet: "Delegate a well-defined sub-task to a helper with a fresh context and a written spec",
-      // Guidance for the lead (shown in Pi's system prompt). Routing saves money only when
-      // work is delegated to cheaper helpers, so the lead is told what to delegate (DECISIONS.md, 10 Dec).
-      promptGuidelines: [
-        "Delegate self-contained pieces of work to the helper tool instead of doing them yourself: finding where something is defined or used across the codebase, reading and summarising several files or a long test output, and running the test suite and reporting which tests fail and why.",
-        "Keep for yourself: deciding what the fix is, and making the final edits to the code.",
-        "In the spec, name the files and say what you already know, so the helper does not repeat your work.",
-      ],
-      parameters: Type.Object({
-        goal: Type.String({ description: "What the helper must do" }),
-        files: Type.Array(Type.String(), { description: "Files the helper should look at" }),
-        known: Type.String({ description: "What you already know, so the helper does not rediscover it" }),
-        done_when: Type.String({ description: "How the helper knows it is finished" }),
-      }),
-      async execute(_id: string, params: HelperSpec, signal: AbortSignal | undefined, _onUpdate: unknown, ctx: any) {
-        helperCount += 1;
-        const id = `h${helperCount}`;
-        const emptyClues = new ClueCollector().snapshot();
-        const firstSpec = specText(params, null);
-        // The engine is asked from the bottom of the ladder: helpers start low unless the
-        // engine reads a reason in the spec to start higher (engine 1 watches the run,
-        // so with no run yet it keeps the lowest step).
-        const startInput = { ladder: ladder(policy), current: ladder(policy)[0], clues: emptyClues, task: firstSpec };
-        await helperStartEngine.prepare?.(startInput);
-        const suggestion = helperStartEngine.suggest(startInput);
-        let step: Step & { rule: string } = helperStartStep(policy, suggestion, specPaths(params), router.overCostCeiling);
-        let note: string | null = null;
-        for (let attempt = 1; ; attempt++) {
-          const spec = specText(params, note);
-          trace.write({ kind: "helper", task, agent: router.agent, time: new Date().toISOString(), helper: id, attempt, event: "start", step: { tier: step.tier, effort: step.effort }, rule: step.rule, spec, specTokensEstimate: roughTokens(spec) });
-          const r = await runHelper({
-            piCli: process.argv[1],
-            extension: ENTRY,
-            spec,
-            cwd: ctx?.cwd ?? process.cwd(),
-            timeoutMs: 20 * 60 * 1000,
-            signal,
-            env: {
-              COPPERLINE_ROLE: "helper",
-              COPPERLINE_HELPER_ID: `${id}.${attempt}`,
-              COPPERLINE_HELPER_STEP: `${step.tier}:${step.effort}`,
-              COPPERLINE_TASK_ID: task,
-              COPPERLINE_TRACE_DIR: traceDir,
-              COPPERLINE_ENGINE: engineName,
-              COPPERLINE_HOME: ROOT,
-            },
-          });
-          if (!r.stuck) {
-            trace.write({ kind: "helper", task, agent: router.agent, time: new Date().toISOString(), helper: id, attempt, event: r.failed ? "failed" : "done", step: { tier: step.tier, effort: step.effort }, rule: step.rule, note: r.error ?? undefined });
-            const text = r.failed ? `The helper failed (${r.error ?? `exit code ${r.exitCode}`}). Its last words: ${r.output || "(none)"}` : r.output || "(the helper gave no answer)";
-            return { content: [{ type: "text", text }], details: { helper: id, attempt, step } };
-          }
-          trace.write({ kind: "helper", task, agent: router.agent, time: new Date().toISOString(), helper: id, attempt, event: "stuck", step: { tier: step.tier, effort: step.effort }, rule: step.rule, note: r.error ?? undefined });
-          const next = helperRestartStep(policy, step.tier, attempt - 1, router.overCostCeiling);
-          if (!next) {
-            return { content: [{ type: "text", text: `The helper got stuck ${attempt} time(s) and was not restarted again. Do this part yourself. Its last words: ${r.output || "(none)"}` }], details: { helper: id, attempt, step } };
-          }
-          note = `the attempt on the ${step.tier} tier was stopped as stuck${r.output ? `; its last words: ${r.output.slice(0, 500)}` : ""}`;
-          step = { ...next, rule: "helper-restart:one-tier-up" };
+    pi.registerCommand("helper", {
+      description: "Start a sub-task in a fresh context: /helper {\"goal\": \"…\", \"files\": [\"…\"], \"known\": \"…\", \"done_when\": \"…\"}",
+      handler: async (args: string, ctx: any) => {
+        const say = (t: string) => (ctx?.hasUI ? ctx.ui.notify(t, "info") : console.error(t));
+        const spec = parseHelperSpec(args ?? "");
+        if (typeof spec === "string") {
+          say(`/helper: ${spec}`);
+          return;
         }
+        say(await runSubTask(spec, undefined, ctx?.cwd ?? process.cwd()));
       },
     });
   }

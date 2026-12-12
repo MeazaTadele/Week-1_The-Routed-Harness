@@ -27,6 +27,21 @@ export function specText(spec: HelperSpec, note: string | null): string {
   return lines.join("\n");
 }
 
+// The /helper command's argument: a JSON spec. Returns the spec, or a plain-words
+// error message when it is not a usable spec.
+export function parseHelperSpec(text: string): HelperSpec | string {
+  let v: any;
+  try {
+    v = JSON.parse(text);
+  } catch {
+    return 'give the spec as JSON: {"goal": "...", "files": ["..."], "known": "...", "done_when": "..."}';
+  }
+  if (!v || typeof v.goal !== "string" || !v.goal.trim()) return "the spec needs a non-empty goal";
+  if (typeof v.done_when !== "string" || !v.done_when.trim()) return "the spec needs done_when";
+  const files = Array.isArray(v.files) ? v.files.filter((f: unknown) => typeof f === "string") : [];
+  return { goal: v.goal, files, known: typeof v.known === "string" ? v.known : "", done_when: v.done_when };
+}
+
 // File paths named in a spec (for the floors): the listed files plus any path in the text.
 export function specPaths(spec: HelperSpec): string[] {
   const inText = `${spec.goal} ${spec.known} ${spec.done_when}`.split(/[\s"'`,;()]+/).filter((w) => w.includes("/"));
