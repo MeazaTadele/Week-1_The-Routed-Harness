@@ -689,3 +689,8 @@ Grade of the first submission: switch economics 5, policy and engines 5, **conte
 - Nothing in the policy, engines, models or prices was changed for the rerun, so it is not tuning on held-out ids.
 - New results (generated, see RESULTS.md): Best passed one task (copier-2646, the same task B passed) and cost more than A. The memo's recommendation stays "do not roll out yet"; its wording was updated to the new runs.
 - Found while checking: both of the lead's hand-downs to Ultra in the rerun were approved because the stay estimate runs high; recorded in KNOWN_GAPS.md (the "when a switch pays" row) and in CLAIMS.md's weakest claim.
+
+## Done · 12 Dec 2026 · Final resubmitted (attempt 2)
+
+- Meaza read the updated memo and resubmitted the repository link on TRP. The submitted `main` is commit `040841d`. The new Parrot interview follows; answers must stay under about 2 minutes each (the first interview's answers all ran over the 180-second limit).
+- This entry is on the work branch only, so `main` stays exactly as submitted.
