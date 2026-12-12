@@ -8,7 +8,8 @@
 // - watches tool calls and compactions (the clues), and the usage each call reports.
 // - adds the per-effort request fields of models.yaml (the NVIDIA thinking cap)
 //   to the outgoing request. Top-level fields only: the conversation is never changed.
-// - the lead gets a `helper` tool: a sub-task in a fresh Pi process with a written spec.
+// - the /helper command (lead only): a person starts a sub-task in a fresh Pi
+//   process with a written spec. The lead's tools and system prompt are left alone.
 // - /route explains the latest decisions; /route off pins Pi to configuration A's
 //   model; /route on turns routing back on. COPPERLINE_ROUTING=off starts it off.
 // - a receipt at the end of each task.

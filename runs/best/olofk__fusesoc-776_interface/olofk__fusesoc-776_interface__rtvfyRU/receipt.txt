@@ -1,0 +1,5 @@
+Receipt for task task-2026-12-12T12-45-17-291Z-1044
+  Model mix: google/gemini-3.5-flash-lite: 8 calls, nvidia/nvidia/nemotron-3-ultra-550b-a55b: 39 calls
+  Cost at list prices: $0.1438
+  Cache hit rate: 88.9%
+  Staying pinned to A's model (ESTIMATE, same tokens re-priced): $0.1159

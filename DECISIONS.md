@@ -681,3 +681,11 @@ Grade of the first submission: switch economics 5, policy and engines 5, **conte
 
 - **Context integrity (1):** the grader found that the plugin changed the lead's tools and system prompt outside sub-tasks (the `helper` tool and its three delegation lines). Fix: the lead gets no added tool and no prompt lines; a sub-task starts with the `/helper` command and a JSON spec (`runSubTask`, `parseHelperSpec`), tested in `test/context-integrity.test.ts`. Cost of the fix: the lead can no longer start a sub-task by itself (KNOWN_GAPS.md). It started none in the first held-out runs either.
 - **Results integrity (3):** the grader found Best's latency measured differently from A and B, and code changed after the runs without a rerun. Fix: Best was run again on the five held-out tasks with the fixed code (commit `cc08511`, same models, policy values and engine). A and B do not use the plugin, so their runs stand. This is not tuning: nothing was changed to improve Best's results, and the rerun is the measurement the grader asked for. The first Best runs are kept in `observations/superseded-best-2026-12-11/`.
+
+## Done · 12 Dec 2026 · Best rerun on the held-out tasks after the first final grade
+
+- With commit `cc08511` (no helper tool or prompt lines on the lead; latency timed from the request), Best ran again on all five held-out ids, one trial each, between 11:41 and 13:20 UTC. Runs were split into batches because this cloud session stops background jobs after 2 hours.
+- The 11 Dec Best runs are kept, not deleted, in `observations/superseded-best-2026-12-11/`. A and B were not rerun: they do not load the plugin, so the change cannot affect them.
+- Nothing in the policy, engines, models or prices was changed for the rerun, so it is not tuning on held-out ids.
+- New results (generated, see RESULTS.md): Best passed one task (copier-2646, the same task B passed) and cost more than A. The memo's recommendation stays "do not roll out yet"; its wording was updated to the new runs.
+- Found while checking: both of the lead's hand-downs to Ultra in the rerun were approved because the stay estimate runs high; recorded in KNOWN_GAPS.md (the "when a switch pays" row) and in CLAIMS.md's weakest claim.

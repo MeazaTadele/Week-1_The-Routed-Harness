@@ -1,7 +1,7 @@
 // Helpers: sub-tasks handed to a fresh Pi process with a written spec.
 // This is the ONLY place the plugin assembles context: the helper gets the spec,
 // not the lead's conversation. A helper is started with COPPERLINE_ROLE=helper,
-// so the plugin inside it never offers the helper tool (no helpers of helpers).
+// so the plugin inside it never registers the /helper command (no helpers of helpers).
 
 import { spawn } from "node:child_process";
 
