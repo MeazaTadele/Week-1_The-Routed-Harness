@@ -1,6 +1,6 @@
 # Results
 
-Computed by `scripts/results.py` from `./runs` and `traces` on 2026-12-11 14:47 UTC. Task ids: HELDOUT.md (5 ids). Every number below comes from those files; none was typed by hand.
+Computed by `scripts/results.py` from `./runs` and `traces` on 2026-12-12 05:35 UTC. Task ids: HELDOUT.md (5 ids). Every number below comes from those files; none was typed by hand.
 
 Cost is at list prices from `models.yaml` (we pay $0 on free tiers). Pass = the task's own tests pass in Harbor's verifier. Tokens and latency come from the usage the provider reported, recorded per call in the trace (the router in Best; the pacer's recorder in A and B). Best's figures include its helpers. The cost split shows each configuration's total cost by kind of token. Latency caveat: in these held-out runs the router (Best and the AI-engine row) timed each call from its routing decision, so its latency includes pacer waits and Pi's retry back-offs; A and B time from the moment the request is sent. Best's median latency is therefore not comparable with A's and B's. The code was fixed on 11 Dec after the runs (KNOWN_GAPS.md); the runs were not repeated.
 
@@ -22,11 +22,11 @@ Not one of the three required configurations; shown apart so it is not mistaken 
 
 | Task id | A | B | Best | Router with engine 2 (AI), compared only |
 |---|---|---|---|---|
-| copier-org__copier-2646 | failed | passed | failed | failed |
+| copier-org__copier-2646 | failed | passed | failed | failed (quota-limited) |
 | nesquena__hermes-webui-330_interface | failed | failed | failed | failed |
-| olofk__fusesoc-776_interface | failed | failed | failed | failed |
+| olofk__fusesoc-776_interface | failed | failed | failed | failed (quota-limited) |
 | pyinfra-dev__pyinfra-1679_interface | failed | failed | failed | failed |
-| sigma67__ytmusicapi-909_interface | failed | failed | failed | failed |
+| sigma67__ytmusicapi-909_interface | failed | failed | failed | failed (quota-limited) |
 
 ### Where Best did worse than A, or no better
 
@@ -37,4 +37,8 @@ Not one of the three required configurations; shown apart so it is not mistaken 
 
 Notes:
 
+- A: strongest model pinned: no task ended on a provider quota error (not quota-limited)
+- B: cheapest model pinned: no task ended on a provider quota error (not quota-limited)
+- Best: the router (engine 1, rules): no task ended on a provider quota error (not quota-limited)
+- Router with engine 2 (AI), compared only: quota-limited on 3 of 5 task(s) (copier-org__copier-2646, olofk__fusesoc-776_interface, sigma67__ytmusicapi-909_interface): the provider's daily quota (HTTP 429) ended the run, so those tasks say nothing about the router's choices. Counted as not passed; not rerun
 - Router with engine 2 (AI), compared only: includes 10 call(s) by the AI engine to its decision model, costing $0.0013 of the total

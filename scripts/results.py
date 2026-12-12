@@ -76,7 +76,7 @@ def summarise(config, ids, prices):
     s = {"tasks": 0, "missing": [], "passed": 0, "errors_infra": 0, "cost": 0.0, "uncached": 0, "cached": 0, "cache_write": 0,
          "output": 0, "calls": 0, "failed_calls": 0, "latencies": [], "walls": [], "switches": 0, "helpers": 0,
          "pace_ms": 0, "engine_calls": 0, "engine_cost": 0.0, "no_trace": [], "extra": 0, "unpriced": set(), "plugin_loaded": 0,
-         "cost_uncached": 0.0, "cost_cached": 0.0, "cost_cache_write": 0.0, "cost_output": 0.0, "model_switches": 0, "per_task": {}}
+         "cost_uncached": 0.0, "cost_cached": 0.0, "cost_cache_write": 0.0, "cost_output": 0.0, "model_switches": 0, "per_task": {}, "quota_limited": []}
     for task in ids:
         found, extra = latest_trial(config, task)
         s["extra"] += extra
@@ -97,8 +97,11 @@ def summarise(config, ids, prices):
         if recs is None:
             s["no_trace"].append(task)
             continue
+        last_usage = None
         for x in recs:
             k = x.get("kind")
+            if k == "usage" and x.get("agent", "lead") == "lead":
+                last_usage = x
             if k == "plugin_loaded":
                 s["plugin_loaded"] += 1
             elif k == "usage":
@@ -136,6 +139,12 @@ def summarise(config, ids, prices):
                     s["engine_cost"] += add_cost(s, p, u)
             elif k == "pace":
                 s["pace_ms"] += x["waitedMs"]
+        # Quota-limited: the task did not pass and its last model call ended on the
+        # provider's quota error (HTTP 429), so the quota, not the model, ended the run.
+        err = (last_usage or {}).get("error") or ""
+        if s["per_task"][task] != "passed" and ('"code": 429' in err or "RESOURCE_EXHAUSTED" in err):
+            s["per_task"][task] += " (quota-limited)"
+            s["quota_limited"].append(task)
     return s
 
 def fmt(v, nd=2):
@@ -184,6 +193,8 @@ def table(ids, prices):
         if s["missing"]: notes.append(f"{name}: no run for {len(s['missing'])} task(s): {', '.join(s['missing'])}")
         if s["no_trace"]: notes.append(f"{name}: no trace for {', '.join(s['no_trace'])} (tokens and latency missing for those)")
         if s["errors_infra"]: notes.append(f"{name}: {s['errors_infra']} trial(s) ended with a Harbor exception (counted as not passed)")
+        if s["quota_limited"]: notes.append(f"{name}: quota-limited on {len(s['quota_limited'])} of {s['tasks']} task(s) ({', '.join(s['quota_limited'])}): the provider's daily quota (HTTP 429) ended the run, so those tasks say nothing about the router's choices. Counted as not passed; not rerun")
+        elif s["tasks"]: notes.append(f"{name}: no task ended on a provider quota error (not quota-limited)")
         if s["extra"]: notes.append(f"{name}: {s['extra']} extra trial(s) ignored (the most recent trial per task is used)")
         if s["engine_calls"]: notes.append(f"{name}: includes {s['engine_calls']:,} call(s) by the AI engine to its decision model, costing ${s['engine_cost']:.4f} of the total")
         if s["unpriced"]: notes.append(f"{name}: calls to models without a price in models.yaml: {', '.join(sorted(s['unpriced']))}")

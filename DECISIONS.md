@@ -664,3 +664,8 @@ Meaza (10 Dec): "finish building everything ... i trust your recommendation so t
 - RESULTS.md now shows the cost split as totals per configuration, a per-task table, and a generated list of where Best did worse than A, because the brief asks for each of these.
 - Found that Best's latency was timed from the routing decision, not from the request, so it included pacer waits and retry back-offs. Fixed in code with a test; the held-out runs were **not** repeated (that would be a second try only for one configuration). RESULTS.md prints the caveat; the gap is in KNOWN_GAPS.md.
 - ESTIMATES.md now explains, from the data, why the stay estimate runs high (the cached share learned from earlier calls was lower than the provider's actual share) and has a "When a switch pays" table made by the script from `models.yaml` prices and the runs' own call sizes. It shows the lead's hand-down from Gemini to Ultra pays only at small prefixes. Written down in KNOWN_GAPS.md; not changed after the held-out runs.
+
+## Input · 12 Dec 2026 · Lead tutor on quota limits (#all-week-1 thread, screenshots shared by Meaza)
+
+- Lead tutor (11 Dec): a model with a higher free quota is acceptable for A; if full runs are not possible, capping calls and reporting runs that hit the quota as "quota-limited" in RESULTS.md and KNOWN_GAPS.md is acceptable.
+- What we did: A, B and Best ran in full with no quota-limited trial, so no call cap was added. The AI-engine comparison row had 3 trials ended by Gemini's daily quota; `scripts/results.py` now labels them "quota-limited" from the 429 in each trace, and KNOWN_GAPS.md says so.
